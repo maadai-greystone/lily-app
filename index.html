@@ -772,7 +772,7 @@ function openCrop(src,done,cleanup){pushNav();
 }
 function editProduct(id){
   const p=products.find(x=>x.id===id)||{id:uid(),cat:"skin",stock:1};draftImg=safeImg(p.img);const isNew=!products.some(x=>x.id===id);
-  openSheet(`<h2>${isNew?"Шинэ бараа":"Бараа засах"}</h2><form id="pf">
+  openSheet(`<h2>${isNew?"Шинэ бараа":"Бараа засах"}</h2><form id="pf" novalidate>
   <div class="pick"><div class="thumb" id="pv">${pic({...p,img:draftImg})}</div><div style="flex:1"><label class="btn sec" style="display:inline-grid;place-items:center;cursor:pointer">Зураг сонгох<input type="file" accept="image/*" id="img" hidden></label>
   <span id="imgActs">${imgActs()}</span></div></div>
   <label class="f" for="fn">Барааны нэр *</label><input id="fn" required value="${esc(p.name)}" placeholder="Жишээ нь: Чийгшүүлэгч крем 50мл">
@@ -786,20 +786,22 @@ function editProduct(id){
   <label class="f" for="fk">Баркод / код</label><input id="fk" value="${esc(p.code)}">
   <label class="f">Зориулалт</label><div class="ucks">${USES.map(u=>`<label><input type="checkbox" name="fu" value="${u[0]}" ${usesOf(p).includes(u[0])?"checked":""}>${esc(u[1])}</label>`).join("")}</div>
   <label class="f" for="fd">Тайлбар</label><textarea id="fd" rows="4" style="width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;resize:vertical;background:var(--card);color:var(--ink)" placeholder="Найрлага, хэрэглэх заавар, арьсны төрөл…">${esc(p.desc)}</textarea>
+  <p id="pfErr" style="color:var(--acc);font-weight:700;font-size:14px;margin:12px 0 0"></p>
   <div class="acts"><button type="button" class="btn ghost" data-close>Болих</button><button class="btn" type="submit">Хадгалах</button></div>
   ${isNew?"":`<button type="button" class="btn sec wide" data-restock="${esc(p.id)}" style="margin-top:10px">+ Үлдэгдэл нэмэх (шинэ орлого)</button>`}
   ${isNew?"":`<button type="button" class="btn ghost wide" id="delP" style="margin-top:10px;color:var(--acc)">Барааг устгах</button>`}</form>`);
   const fillSub=v=>{$("#fsub").innerHTML=catOf($("#fc").value)[3].map(s=>`<option ${s===v?"selected":""}>${esc(s)}</option>`).join("")};
   fillSub(p.sub);$("#fc").onchange=()=>{fillSub("");if(!draftImg)$("#pv").innerHTML=bottle($("#fc").value)};
-  const setImg=u=>{draftImg=u;$("#pv").innerHTML=`<img src="${draftImg}" alt="">`;$("#imgActs").innerHTML=imgActs()};
+  const saveImgNow=async u=>{if(isNew)return;const cur=products.find(x=>x.id===p.id);if(!cur)return;try{await S.putProduct({...cur,img:u});toast(u?"Зураг хадгалагдлаа":"Зураг устгагдлаа")}catch(e){toast("Зураг хадгалж чадсангүй")}};
+  const setImg=u=>{draftImg=u;$("#pv").innerHTML=`<img src="${draftImg}" alt="">`;$("#imgActs").innerHTML=imgActs();saveImgNow(u)};
   $("#img").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);openCrop(u,setImg,()=>URL.revokeObjectURL(u))};
-  $("#imgActs").onclick=ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="adjImg"&&draftImg)openCrop(draftImg,setImg);if(t.id==="rmImg"){draftImg="";$("#pv").innerHTML=bottle($("#fc").value);$("#imgActs").innerHTML=imgActs()}};
+  $("#imgActs").onclick=ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="adjImg"&&draftImg)openCrop(draftImg,setImg);if(t.id==="rmImg"){draftImg="";$("#pv").innerHTML=bottle($("#fc").value);$("#imgActs").innerHTML=imgActs();saveImgNow("")}};
   const dp=$("#delP");if(dp)dp.onclick=()=>ask("Устгах уу?",`“${p.name}” барааг бүртгэлээс устгана.`,"Устгах",async()=>{cart=cart.filter(c=>c.id!==p.id);saveCart();await S.delProduct(p.id);toast("Устгалаа")});
-  $("#pf").onsubmit=async e=>{e.preventDefault();const name=$("#fn").value.trim(),price=num($("#fp").value.replace(/[^\d.]/g,""));
-    if(!name||price<=0){toast("Нэр, үнээ оруулна уу");return}
-    if(num($("#fo").value.replace(/[^\d.]/g,""))<=0){toast("Өртөг үнээ оруулна уу");$("#fo").focus();return}
+  $("#pf").onsubmit=async e=>{e.preventDefault();const perr=m=>{toast(m);const x=$("#pfErr");if(x){x.textContent=m;x.scrollIntoView({block:"center",behavior:"smooth"})}};const name=$("#fn").value.trim(),price=num($("#fp").value.replace(/[^\d.]/g,""));
+    if(!name||price<=0){perr("Нэр, үнээ оруулна уу");return}
+    if(num($("#fo").value.replace(/[^\d.]/g,""))<=0){perr("Өртөг үнээ оруулна уу");$("#fo").focus();return}
     const ev=$("#fe").value.trim(),m=ev.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/),ed=m&&new Date(+m[1],m[2]-1,+m[3]);
-    if(!m||ed.getMonth()!==m[2]-1||ed.getDate()!==+m[3]){toast(ev?"Огноог 2026/12/30 хэлбэрээр оруулна уу":"Дуусах хугацаагаа заавал оруулна уу");$("#fe").focus();return}
+    if(!m||ed.getMonth()!==m[2]-1||ed.getDate()!==+m[3]){perr(ev?"Огноог 2026/12/30 хэлбэрээр оруулна уу":"Дуусах хугацаагаа заавал оруулна уу");$("#fe").focus();return}
     const expV=m[1]+"-"+pad(m[2])+"-"+pad(m[3]);
     const o={id:p.id,name,brand:$("#fb").value.trim(),cat:$("#fc").value,sub:$("#fsub").value,price,cost:num($("#fo").value.replace(/[^\d.]/g,"")),stock:Math.round(num($("#fs").value)),exp:expV,code:$("#fk").value.trim(),desc:$("#fd").value.trim(),uses:[...document.querySelectorAll('#pf input[name=fu]:checked')].map(x=>x.value),img:draftImg,created:p.created||Date.now()};
     closeSheet();try{await S.putProduct(o);toast("Хадгаллаа")}catch(err){toast("Хадгалж чадсангүй")}};
