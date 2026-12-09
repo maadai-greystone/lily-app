@@ -35,6 +35,8 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg  viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#f08aa6" stroke-width="2"/><g transform="translate(24 30)"><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" fill="#fff"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(-42)" fill="#f08aa6"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(42)" fill="#f08aa6"/></g></svg><b>lily</b><span>ГОО САЙХАН</span></div>
+<script>(function(){var s=document.getElementById("splash");try{if(sessionStorage.getItem("gs-sp")){s.remove();return}sessionStorage.setItem("gs-sp","1")}catch(e){}setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1300)})()</script>
 <style>
 .top{position:sticky;top:0;z-index:20;background:var(--plum);color:#fbe6ec;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
 .top .wrap{display:flex;align-items:center;gap:10px}
@@ -88,10 +90,29 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn.wide{width:100%}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.top .emb{width:42px;height:42px;flex:none}
+.top small .mode{background:none;padding:0;font-size:inherit;color:#f08aa6}
+.top h1{letter-spacing:.2px;font-size:22px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:16px 18px;margin-bottom:14px;background:linear-gradient(135deg,#5a1f48 0%,#3a1430 55%,#2a0e23 100%);color:#fbe6ec;box-shadow:0 10px 26px #3a143033}
+.hero h2{font-size:23px;color:#fff;margin:0 0 2px}.hero p{margin:0;font-size:13px;color:#e7b9c7}
+.hero .hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;position:relative}
+.hero .hs div{background:#ffffff14;border:1px solid #ffffff1f;border-radius:14px;padding:8px 10px;font-size:11px;color:#e7b9c7;font-weight:600}
+.hero .hs b{display:block;font-size:17px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .fl0{position:absolute;right:-34px;top:-40px;width:130px;height:130px;opacity:.16;pointer-events:none}
+.shd{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 10px}.shd h3{font-size:20px}.shd span{font-size:13px;color:var(--mute);font-weight:600}
+.pc{border-radius:22px;box-shadow:0 6px 20px #3a143014}
+.pc .ph{background-color:var(--rose);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='%23c92f58' fill-opacity='.055'%3E%3Cpath d='M14 20C11 16 12 10 14 7C16 10 17 16 14 20Z'/%3E%3Cpath d='M42 48C39 44 40 38 42 35C44 38 45 44 42 48Z'/%3E%3C/g%3E%3C/svg%3E")}
+.pc .fl .ph svg{width:40%;height:58%}
+#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 42%,#5a1f48 0%,#3a1430 60%,#240b1d 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash svg{width:124px;height:124px;animation:spIn .7s cubic-bezier(.2,.8,.2,1) both}
+#splash b{font:700 40px "Playfair Display",Georgia,serif;color:#fff;letter-spacing:5px;animation:spUp .7s .12s both}
+#splash span{font:700 12px Manrope,sans-serif;color:#f08aa6;letter-spacing:4px;animation:spUp .7s .22s both}
+@keyframes spIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
 <header class="top"><div class="wrap">
-  <div style="flex:1"><h1 id="shopName">Lily Online Shop</h1><small id="today"></small></div>
-  <span class="mode" id="mode">Ачаалж байна…</span>
+  <svg class="emb" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#f08aa6" stroke-width="2"/><g transform="translate(24 30)"><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" fill="#fff"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(-42)" fill="#f08aa6"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(42)" fill="#f08aa6"/></g></svg><div style="flex:1"><h1 id="shopName">Lily Online Shop</h1><small><span id="today"></span> · <span class="mode" id="mode">Ачаалж байна…</span></small></div>
   <button class="ib" id="setBtn" aria-label="Тохиргоо"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 
@@ -105,10 +126,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 </style>
 <section class="view on" id="v-shop">
   <div class="inst" id="inst"><span><b>📲 Утсанд суулгах</b>Апп шиг нүүр дэлгэцээс нээгдэж, интернэтгүй ажиллана</span><button class="btn" id="instBtn">Суулгах</button><button class="x" id="instX" aria-label="Хаах">×</button></div>
+  <div class="hero" id="hero"></div>
   <div class="search"><input id="q" type="search" placeholder="Бараа, брэнд, баркод хайх" autocomplete="off"></div>
   <div class="chips" id="cats"></div>
   <div class="chips subs" id="subs" style="display:none"></div>
   <div class="chips uses" id="uses"></div>
+  <div class="shd" id="shd"></div>
   <div class="grid" id="shelf"></div>
 </section>
 
@@ -539,7 +562,14 @@ function renderRinfo(){
   const hist=restocks.filter(r=>r.productId===p.id).sort((a,b)=>b.at-a.at).slice(0,5);
   if(hist.length)el.innerHTML+=`<p class="note" style="margin:10px 0 2px;font-weight:700">Сүүлийн орлого</p>`+hist.map(r=>`<div class="line" style="font-size:13px;padding:3px 0"><span>${esc(fmtD(dkey(r.at)))} · ${num(r.qty)} ш</span><span class="nowrap">${money(r.cost)} / ш</span></div>`).join("");
 }
-function renderShop(){
+function renderHero(){
+  const el=$("#hero");if(!el)return;const h=new Date().getHours(),tk=dkey(Date.now());
+  const ts=sales.filter(x=>dkey(x.at)===tk),rev=ts.reduce((a,x)=>a+num(x.total),0);
+  const pcs=products.reduce((a,p)=>a+Math.max(0,num(p.stock)),0),low=products.filter(p=>num(p.stock)<=3).length;
+  el.innerHTML=`<svg class="fl0" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(50 64)"><path d="M0 0C-11-15-8-36 0-46C8-36 11-15 0 0Z" fill="#fff"/><path d="M0 0C-11-15-8-36 0-46C8-36 11-15 0 0Z" transform="rotate(-42)" fill="#f08aa6"/><path d="M0 0C-11-15-8-36 0-46C8-36 11-15 0 0Z" transform="rotate(42)" fill="#f08aa6"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="#f08aa6" stroke-width="2"/></svg><h2>${h<11?"Өглөөний мэнд":h<18?"Өдрийн мэнд":"Оройн мэнд"} ✿</h2><p>${esc(shop.name||"Lily Online Shop")} · өнөөдрийн товч</p>
+  <div class="hs"><div>Өнөөдөр<b>${money(rev)}</b></div><div>Гүйлгээ<b>${ts.length}</b></div><div>${low?"Дуусаж буй":"Агуулахад"}<b>${low?low+" бараа":pcs+" ш"}</b></div></div>`;
+}
+function renderShop(){renderHero();
   const used=new Set(products.map(p=>p.cat));
   $("#cats").innerHTML=`<button class="chip ${cat==="all"?"on":""}" data-c="all">Бүгд</button>`+CATS.filter(c=>used.has(c[0])).map(c=>`<button class="chip ${cat===c[0]?"on":""}" data-c="${c[0]}">${c[1]}</button>`).join("");
   const subs=cat==="all"?[]:catOf(cat)[3].filter(s=>products.some(p=>p.cat===cat&&p.sub===s));
@@ -551,6 +581,7 @@ function renderShop(){
   $("#uses").innerHTML=ul.length?`<span class="lb">Зориулалт:</span><button class="chip ${use==="all"?"on":""}" data-u="all">Бүгд</button>`+ul.map(u=>`<button class="chip ${use===u[0]?"on":""}" data-u="${u[0]}">${esc(u[1])}</button>`).join(""):"";
   const q=$("#q").value.trim().toLowerCase();
   const list=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub)&&(use==="all"||usesOf(p).includes(use))&&(!q||[p.name,p.brand,p.code,p.sub,p.desc,...usesOf(p).map(useName)].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
+  $("#shd").innerHTML=ready&&products.length?`<h3>${use!=="all"?esc(useName(use)):cat!=="all"?esc(catName(cat))+(sub!=="all"?" · "+esc(sub):""):"Бүх бараа"}</h3><span>${list.length} бараа</span>`:"";
   if(!ready){$("#shelf").innerHTML=`<p class="empty" style="grid-column:1/-1">Бараа ачаалж байна…</p>`;return}
   if(!products.length){$("#shelf").innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Бараа бүртгэгдээгүй байна</h3><p>Эхлээд агуулахад бараагаа нэмээрэй.</p><button class="btn" data-new>+ Шинэ бараа нэмэх</button></div>`;return}
   if(!list.length){$("#shelf").innerHTML=`<p class="empty" style="grid-column:1/-1">“${esc(q)}” — олдсонгүй</p>`;return}
