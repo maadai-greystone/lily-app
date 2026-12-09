@@ -83,7 +83,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 </div></header>
 
 <main class="wrap">
+<style>
+.inst{display:none;align-items:center;gap:12px;background:var(--plum);color:#fff;border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:12px;box-shadow:0 6px 18px #3a143033}
+.inst.on{display:flex}.inst b{display:block;font-size:15px}.inst span{flex:1;font-size:13px;color:#e7b9c7;line-height:1.35}
+.inst .btn{min-height:44px;padding:0 14px;white-space:nowrap;flex:none}
+.inst .x{width:36px;height:36px;border:0;background:none;color:#e7b9c7;font-size:22px;flex:none;padding:0}
+.ios-step{display:flex;gap:12px;align-items:flex-start;margin:12px 0}.ios-step i{font-style:normal;width:30px;height:30px;flex:none;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+</style>
 <section class="view on" id="v-shop">
+  <div class="inst" id="inst"><span><b>📲 Утсанд суулгах</b>Апп шиг нүүр дэлгэцээс нээгдэж, интернэтгүй ажиллана</span><button class="btn" id="instBtn">Суулгах</button><button class="x" id="instX" aria-label="Хаах">×</button></div>
   <div class="search"><input id="q" type="search" placeholder="Бараа, брэнд, баркод хайх" autocomplete="off"></div>
   <div class="chips" id="cats"></div>
   <div class="chips subs" id="subs" style="display:none"></div>
@@ -787,6 +795,29 @@ function backupWire(){
       if(d.shop&&typeof d.shop==="object"){shop={name:String(d.shop.name||"Lily Online Shop")};if(!db)L.set("shop",shop)}
       render();toast("Сэргээлээ: "+n+" бараа")})};
 }
+
+/* ---- install ---- */
+let instEvt=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const instHidden=()=>{try{return +localStorage.getItem("gs-instx")>Date.now()}catch(e){return false}};
+function showInst(){const el=$("#inst");if(!el)return;el.classList.toggle("on",!isStandalone()&&!window.claude&&!instHidden()&&(!!instEvt||isIOS()||/android/i.test(navigator.userAgent)))}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;showInst()});
+addEventListener("appinstalled",()=>{instEvt=null;$("#inst").classList.remove("on");toast("Суулгалаа! Нүүр дэлгэцээс Lily Shop-оо нээгээрэй")});
+function installHelp(){
+  const ios=isIOS(),inApp=/FBAN|FBAV|Instagram|Line\/|Messenger|Viber/i.test(navigator.userAgent);
+  openSheet(`<h2>Утсанд суулгах</h2>${inApp?`<p class="alert"><span>Та Messenger/Facebook дотроос нээсэн байна. Баруун дээд буланд байгаа <b>⋯</b> дарж <b>${ios?"Safari-д нээх":"Chrome-д нээх"}</b>-г сонгоод дахин оролдоно уу.</span></p>`:""}
+  ${ios?`<div class="ios-step"><i>1</i><span>Safari-ийн доод талд байгаа <b>Хуваалцах</b> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg> товчийг дарна</span></div>
+  <div class="ios-step"><i>2</i><span>Доош гүйлгээд <b>“Нүүр дэлгэцэд нэмэх”</b> (Add to Home Screen) сонгоно</span></div>
+  <div class="ios-step"><i>3</i><span>Баруун дээд буланд <b>Нэмэх</b> (Add) дарна</span></div>`
+  :`<div class="ios-step"><i>1</i><span>Chrome-ийн баруун дээд буланд байгаа <b>⋮</b> товчийг дарна</span></div>
+  <div class="ios-step"><i>2</i><span><b>“Апп суулгах”</b> эсвэл <b>“Нүүр дэлгэцэд нэмэх”</b> сонгоно</span></div>
+  <div class="ios-step"><i>3</i><span><b>Суулгах</b> дарна</span></div>`}
+  <div class="acts"><button class="btn wide" data-close>Ойлголоо</button></div>`);
+}
+$("#instBtn").onclick=async()=>{if(instEvt){instEvt.prompt();const r=await instEvt.userChoice.catch(()=>({}));instEvt=null;if(r.outcome!=="accepted")showInst();else $("#inst").classList.remove("on")}else installHelp()};
+$("#instX").onclick=()=>{try{localStorage.setItem("gs-instx",String(Date.now()+3*864e5))}catch(e){}$("#inst").classList.remove("on")};
+showInst();
 
 render();
 
