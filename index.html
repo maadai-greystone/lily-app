@@ -620,12 +620,12 @@ function renderStock(){
 }
 
 /* ---- sheets ---- */
-const openSheet=h=>{$("#sheet").innerHTML=h;$("#scrim").classList.add("on");document.body.style.overflow="hidden"};
+const openSheet=h=>{if(!$("#scrim").classList.contains("on"))pushNav();$("#sheet").innerHTML=h;$("#scrim").classList.add("on");document.body.style.overflow="hidden"};
 const closeSheet=()=>{$("#scrim").classList.remove("on");document.body.style.overflow=""};
 const ask=(title,text,okTxt,fn)=>{openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="acts"><button class="btn ghost" data-close>Болих</button><button class="btn" id="okAsk">${esc(okTxt)}</button></div>`);$("#okAsk").onclick=async()=>{closeSheet();await fn()}};
 let draftImg="";
 const imgActs=()=>draftImg?'<button type="button" class="link" id="adjImg">Тохируулах</button><button type="button" class="link" id="rmImg">Устгах</button>':"";
-function openCrop(src,done,cleanup){
+function openCrop(src,done,cleanup){pushNav();
   const F=Math.min(300,innerWidth-64),OUT=400,dpr=Math.max(1,window.devicePixelRatio||1);
   const ov=document.createElement("div");ov.className="crop";
   ov.innerHTML=`<div class="cbox"><h3 style="font-size:22px">Зургаа тохируулах</h3><p class="note" style="margin:4px 0 12px">Хуруугаараа чирж байрлуулаад, хоёр хуруугаар эсвэл доорх гулсуураар томруулна.</p>
@@ -743,16 +743,17 @@ async function checkout(ok){
     toast(s.pay==="credit"?`${s.custName}: өмнөх ${money(s.prevBal)} + энэ удаа ${money(s.total-s.paid)} = нийт ${money(s.prevBal+s.total-s.paid)}`:"Төлбөр төлөгдсөн: "+money(s.total))}
   catch(e){toast("Борлуулалт хадгалагдсангүй");const b=$("#checkout");if(b)b.disabled=false}
 }
-function go(v){curView=v;closeSheet();renderBar();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
+let viewStack=[];
+function go(v,fromBack){if(!fromBack&&v!==curView){pushNav();viewStack=viewStack.filter(x=>x!==v);viewStack.push(curView)}curView=v;closeSheet();renderBar();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,[data-close]");if(!b){const k=e.target.closest(".pc .bk");if(k)k.closest(".fl").classList.remove("on");return}const d=b.dataset;
   if(d.v)go(d.v);else if(d.go)go(d.go);
-  else if(d.c){cat=d.c;sub="all";renderShop()}
+  else if(d.c){if(cat==="all"&&sub==="all"&&use==="all")pushNav();cat=d.c;sub="all";renderShop()}
   else if(d.s){sub=d.s;renderShop()}
-  else if(d.u){use=d.u;renderShop()}
+  else if(d.u){if(cat==="all"&&sub==="all"&&use==="all")pushNav();use=d.u;renderShop()}
   else if("new" in d)editProduct(null);
-  else if("flip" in d){const f=b.closest(".fl");if(f)f.classList.toggle("on")}
+  else if("flip" in d){const f=b.closest(".fl");if(f){if(!f.classList.contains("on"))pushNav();f.classList.toggle("on")}}
   else if(d.edit)editProduct(d.edit);
   else if(d.add&&!num((products.find(x=>x.id===d.add)||{}).price)){toast("Эхлээд барааны үнийг оруулна уу");editProduct(d.add)}
   else if(d.add){const p=products.find(x=>x.id===d.add),c=cart.find(x=>x.id===d.add);if(c)c.qty++;else cart.push({id:d.add,qty:1});if(p&&c&&c.qty>num(p.stock)){c.qty--;toast("Үлдэгдэл хүрэлцэхгүй");return}saveCart();render();toast("Сагсанд нэмлээ: "+(p?p.name:""))}
@@ -785,6 +786,21 @@ document.addEventListener("click",e=>{
     $("#sf").onsubmit=async ev=>{ev.preventDefault();closeSheet();await S.putShop({name:$("#sn").value.trim()||"Lily Online Shop"});toast("Хадгаллаа")}}
 });
 $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")closeSheet()});
+/* утасны "буцах" товч: аппаас гарахын оронд нэг алхам буцна */
+let navDepth=0;
+function pushNav(){try{history.pushState({lily:++navDepth},"")}catch(e){}}
+function backStep(){
+  const cr=document.querySelector(".crop");if(cr){const x=cr.querySelector('[data-k="x"]');if(x)x.click();else cr.remove();return true}
+  if($("#scrim").classList.contains("on")){closeSheet();return true}
+  const fl=document.querySelectorAll(".pc .fl.on");if(fl.length){fl.forEach(f=>f.classList.remove("on"));return true}
+  if(curView!=="shop"){go(viewStack.pop()||"shop",true);return true}
+  if(cat!=="all"||sub!=="all"||use!=="all"||$("#q").value){cat="all";sub="all";use="all";$("#q").value="";renderShop();scrollTo(0,0);return true}
+  return false;
+}
+addEventListener("popstate",e=>{
+  navDepth=Math.max(0,(e.state&&e.state.lily)||0);
+  if(!backStep()&&navDepth>0)history.back();
+});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 document.addEventListener("input",e=>{const id=e.target.id;
   if(id==="q")renderShop();else if(id==="q2")renderStock();
