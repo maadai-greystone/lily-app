@@ -50,6 +50,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chip{flex:none;min-height:38px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
 .chip.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.uses{margin-top:-4px}.uses .chip{min-height:32px;font-size:13px;padding:4px 12px;border-style:dashed}.uses .chip.on{background:var(--ink);border-color:var(--ink);border-style:solid;color:#fff}.uses .lb{flex:none;align-self:center;font-size:12px;font-weight:700;color:var(--mute)}
+.pc .bk .ups{display:flex;flex-wrap:wrap;gap:4px}.pc .bk .ups span{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--rose)}
+.ucks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ucks label{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:6px 10px;border:1.5px solid var(--line);border-radius:99px;cursor:pointer}.ucks input{width:16px!important;height:16px!important;min-height:0!important;margin:0;padding:0;flex:none;accent-color:var(--acc)}.ucks label{white-space:nowrap}.ucks label:has(input:checked){background:var(--rose);border-color:var(--acc)}
 .subs{margin-top:-4px}.subs .chip{min-height:34px;font-size:13px;padding:4px 12px}.subs .chip.on{background:var(--acc);border-color:var(--acc)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px #3a14300d}
@@ -64,7 +67,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .pc .bk h4{font-size:15px;margin:0}
 .pc .bk .tx{flex:1;overflow-y:auto;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .pc .bk .tx.no{color:var(--mute)}
-.pc .bk .ba{display:flex;gap:8px;justify-content:flex-end}.pc .bk .ba .btn{min-height:40px;padding:0 14px}
+.pc .bk{cursor:pointer}.pc .bk .ba{display:flex;gap:8px;justify-content:space-between;align-items:center}.pc .bk .bh{font-size:12px;color:var(--mute)}.pc .bk .ba .btn{min-height:40px;padding:0 14px}
 .pc .hint{position:absolute;right:8px;bottom:8px;font-size:11px;padding:2px 8px;border-radius:99px;background:#ffffffe6;color:#3a1430;font-weight:600}
 .pc .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
 .pc .br{font-size:12px;color:var(--mute);font-weight:600}
@@ -105,6 +108,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
   <div class="search"><input id="q" type="search" placeholder="Бараа, брэнд, баркод хайх" autocomplete="off"></div>
   <div class="chips" id="cats"></div>
   <div class="chips subs" id="subs" style="display:none"></div>
+  <div class="chips uses" id="uses"></div>
   <div class="grid" id="shelf"></div>
 </section>
 
@@ -254,6 +258,11 @@ const CATS=[
  ["body","Бие арчилгаа","#7cc6a8",["Шүршүүрийн гель","Биеийн тос, лосьон","Гарын крем","Скраб","Дезодорант","Бусад"]],
  ["supp","Хүнсний нэмэлт бүтээгдэхүүн","#8fbf5a",["Витамин","Коллаген","Эрдэс бодис","Ургамлын гаралтай","Бусад"]],
  ["other","Бусад","#9aa5c4",["Гоо сайхны хэрэгсэл","Бэлгийн багц","Бусад"]]];
+/* зориулалт: бараа бүр хэд хэдэн зориулалттай байж болно */
+const USES=[["moist", "Чийгшүүлэх"], ["bright", "Цайруулах, гэрэлтүүлэх"], ["calm", "Тайвшруулах, батга"], ["age", "Үрчлээ, уян хатан"], ["pore", "Тос, нүх сүв"], ["sun", "Нарнаас хамгаалах"], ["clean", "Цэвэрлэх"], ["kids", "Хүүхдэд"], ["immune", "Дархлаа"], ["gut", "Гэдэс, пробиотик"], ["bone", "Яс, шүд"], ["hsn", "Үс, арьс, хумс"], ["diet", "Жин хяналт"]];
+const DEF_USES={fb01:["moist"],fb02:["moist"],fb03:["kids", "moist"],fb04:["bright"],fb05:["bright", "moist"],fb06:["clean"],fb07:["age", "moist"],fb08:["hsn", "age"],fb10:["moist"],fb11:["kids", "immune"],fb13:["moist"],fb14:["moist"],fb15:["moist", "age"],fb16:["moist", "age"],fb17:["calm"],fb18:["age"],fb19:["age"],fb20:["moist"],fb21:["calm", "moist"],fb22:["clean"],fb23:["calm", "moist"],fb24:["sun", "moist"],fb25:["moist", "calm"],fb28:["sun", "calm"],fb29:["sun"],fb31:["bright", "moist"],fb32:["calm", "bright"],fb33:["pore"],fb34:["moist"],fb35:["bright"],fb36:["bright", "age"],fb37:["moist"],fb38:["moist", "age"],fb39:["bright", "moist"],fb41:["hsn"],fb42:["hsn"],fb43:["bright", "age"],fb44:["gut", "bright"],fb45:["gut"],fb46:["diet"],fb47:["immune"],fb48:["bone"],fb49:["kids", "bone", "immune"],fb50:["kids"],fb51:["kids"]};
+const usesOf=p=>Array.isArray(p.uses)?p.uses:(DEF_USES[p.id]||[]);
+const useName=k=>(USES.find(u=>u[0]===k)||[k,k])[1];
 const catOf=k=>CATS.find(c=>c[0]===k)||CATS[CATS.length-1];
 const catName=k=>catOf(k)[1], catCol=k=>catOf(k)[2];
 const PAY={cash:"Бэлэн",credit:"Зээл"};
@@ -275,7 +284,7 @@ const pic=p=>{const s=safeImg(p.img);return s?`<img src="${s}" alt="">`:bottle(p
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),m.length>40?5000:2200)};
 
 let customers=[],payments=[],restocks=[];
-let products=[],sales=[],shop={name:"Lily Online Shop"},cart=[],cat="all",sub="all",period="day",db=null,ready=false;
+let products=[],sales=[],shop={name:"Lily Online Shop"},cart=[],cat="all",sub="all",use="all",period="day",db=null,ready=false;
 try{cart=JSON.parse(localStorage.getItem("gs-cart")||"[]")}catch(e){cart=[]}
 const saveCart=()=>{try{localStorage.setItem("gs-cart",JSON.stringify(cart))}catch(e){}};
 
@@ -356,7 +365,7 @@ function renderBar(){
 }
 function renderPick(){
   const q=($("#pq").value||"").trim().toLowerCase();
-  const list=products.filter(p=>!q||[p.name,p.brand,p.code,p.sub,p.desc].join(" ").toLowerCase().includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
+  const list=products.filter(p=>!q||[p.name,p.brand,p.code,p.sub,p.desc,...usesOf(p).map(useName)].join(" ").toLowerCase().includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
   $("#plist").innerHTML=list.length?list.map(p=>{const st=num(p.stock),inC=(cart.find(c=>c.id===p.id)||{}).qty||0;
     return `<div class="pk"><div class="thumb">${pic(p)}</div><div><div class="nm">${esc(p.name)}</div><div class="sub nowrap">${money(p.price)} · үлдэгдэл ${st}</div></div>
     ${inC?`<div class="qty"><button data-dec="${esc(p.id)}" aria-label="Хасах">−</button><b>${inC}</b><button data-inc="${esc(p.id)}" aria-label="Нэмэх">+</button></div>`:`<button class="add" data-add="${esc(p.id)}" ${st<=0?"disabled":""} aria-label="Нэмэх">+</button>`}</div>`}).join(""):`<p class="note">Олдсонгүй</p>`;
@@ -487,7 +496,7 @@ function matchCust(){
   if(ph)return same.find(c=>digits(c.phone)===ph||!digits(c.phone))||null;
   return same[0]||null;
 }
-const outActs=id=>`<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sec" data-restock="${esc(id)}" style="flex:1;min-height:40px;font-size:13px;padding:0 6px;white-space:nowrap;font-size:12px">+ Үлдэгдэл</button><button class="btn ghost" data-delp="${esc(id)}" aria-label="Барааг устгах" title="Устгах" style="flex:none;width:44px;min-height:40px;padding:0;color:var(--acc);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`;
+const outActs=id=>`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" data-restock="${esc(id)}" style="flex:1;min-height:42px;font-size:13px;padding:0 8px;white-space:nowrap">+ Үлдэгдэл нэмэх</button><button class="btn ghost" data-delp="${esc(id)}" style="flex:1;min-height:42px;font-size:13px;padding:0 8px;color:var(--acc);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Устгах</button></div>`;
 function delProductAsk(id){const p=products.find(x=>x.id===id);if(!p)return;ask("Барааг устгах уу?",`“${p.name}” барааг бүртгэлээс бүр мөсөн устгана. Өмнөх борлуулалтын түүх хадгалагдана.`,"Устгах",async()=>{cart=cart.filter(c=>c.id!==id);saveCart();try{await S.delProduct(id);toast("Устгалаа")}catch(e){toast("Устгаж чадсангүй")}})}
 function restockSheet(id){
   const p=products.find(x=>x.id===id);if(!p)return;openCust=null;
@@ -527,14 +536,18 @@ function renderShop(){
   const subs=cat==="all"?[]:catOf(cat)[3].filter(s=>products.some(p=>p.cat===cat&&p.sub===s));
   $("#subs").style.display=subs.length?"":"none";
   $("#subs").innerHTML=subs.length?`<button class="chip ${sub==="all"?"on":""}" data-s="all">Бүгд</button>`+subs.map(s=>`<button class="chip ${sub===s?"on":""}" data-s="${esc(s)}">${esc(s)}</button>`).join(""):"";
+  const base=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub));
+  const ul=USES.filter(u=>base.some(p=>usesOf(p).includes(u[0])));if(use!=="all"&&!ul.some(u=>u[0]===use))use="all";
+  $("#uses").style.display=ul.length?"":"none";
+  $("#uses").innerHTML=ul.length?`<span class="lb">Зориулалт:</span><button class="chip ${use==="all"?"on":""}" data-u="all">Бүгд</button>`+ul.map(u=>`<button class="chip ${use===u[0]?"on":""}" data-u="${u[0]}">${esc(u[1])}</button>`).join(""):"";
   const q=$("#q").value.trim().toLowerCase();
-  const list=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub)&&(!q||[p.name,p.brand,p.code,p.sub,p.desc].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
+  const list=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub)&&(use==="all"||usesOf(p).includes(use))&&(!q||[p.name,p.brand,p.code,p.sub,p.desc,...usesOf(p).map(useName)].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
   if(!ready){$("#shelf").innerHTML=`<p class="empty" style="grid-column:1/-1">Бараа ачаалж байна…</p>`;return}
   if(!products.length){$("#shelf").innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Бараа бүртгэгдээгүй байна</h3><p>Эхлээд агуулахад бараагаа нэмээрэй.</p><button class="btn" data-new>+ Шинэ бараа нэмэх</button></div>`;return}
   if(!list.length){$("#shelf").innerHTML=`<p class="empty" style="grid-column:1/-1">“${esc(q)}” — олдсонгүй</p>`;return}
   $("#shelf").innerHTML=list.map(p=>{const st=num(p.stock),inC=(cart.find(c=>c.id===p.id)||{}).qty||0;
     const cls=st<=0?"out":st<=3?"low":"";
-    return `<article class="pc"><div class="fw"><div class="fl"><button class="ph" data-flip aria-label="${esc(p.name)} — тайлбар харах">${pic(p)}<span class="tops"><span class="st ${cls}">${st<=0?"Дууссан":st+" ш"}</span>${(x=>x.s==="soon"||x.s==="past"?`<span class="xp" title="${expTxt(x)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>${x.s==="past"?"Хуг. дууссан":x.days===0?"Өнөөдөр дуусна":x.days+" хоног"}</span>`:"")(expInfo(p))}</span>${p.sample?'<span class="tag">жишээ</span>':""}<span class="hint">ⓘ Тайлбар</span></button><div class="bk"><h4>${esc(p.name)}</h4><div class="tx ${p.desc?"":"no"}">${p.desc?esc(p.desc):"Тайлбар оруулаагүй байна."}</div><div class="ba"><button class="btn ghost" data-flip>Зураг</button><button class="btn sec" data-edit="${esc(p.id)}">Засах</button></div></div></div></div>
+    return `<article class="pc"><div class="fw"><div class="fl"><button class="ph" data-flip aria-label="${esc(p.name)} — тайлбар харах">${pic(p)}<span class="tops"><span class="st ${cls}">${st<=0?"Дууссан":st+" ш"}</span>${(x=>x.s==="soon"||x.s==="past"?`<span class="xp" title="${expTxt(x)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>${x.s==="past"?"Хуг. дууссан":x.days===0?"Өнөөдөр дуусна":x.days+" хоног"}</span>`:"")(expInfo(p))}</span>${p.sample?'<span class="tag">жишээ</span>':""}<span class="hint">ⓘ Тайлбар</span></button><div class="bk"><h4>${esc(p.name)}</h4>${usesOf(p).length?`<div class="ups">${usesOf(p).map(k=>`<span>${esc(useName(k))}</span>`).join("")}</div>`:""}<div class="tx ${p.desc?"":"no"}">${p.desc?esc(p.desc):"Тайлбар оруулаагүй байна."}</div><div class="ba"><span class="bh">Дарахад зураг руу буцна</span><button class="btn sec" data-edit="${esc(p.id)}">Засах</button></div></div></div></div>
     <div class="bd"><span class="br">${esc([p.brand,p.sub].filter(Boolean).join(" · "))}</span><span class="nm">${esc(p.name)}</span>
     <div class="rw"><span class="pr">${num(p.price)?money(p.price):'<span style="font-size:13px;color:var(--mute);font-weight:600">Үнэ оруулаагүй</span>'}</span>${inC||st<=0||!num(p.price)?"":`<button class="add" data-add="${esc(p.id)}" aria-label="Сагсанд нэмэх">+</button>`}</div>
     ${st<=0&&!inC?outActs(p.id):""}
@@ -658,6 +671,7 @@ function editProduct(id){
   <div class="two"><div><label class="f" for="fs">Үлдэгдэл (ш)</label><input id="fs" inputmode="numeric" value="${esc(p.stock??0)}"></div>
   <div><label class="f" for="fe">Дуусах хугацаа *</label><input id="fe" inputmode="numeric" autocomplete="off" placeholder="2026/12/30" maxlength="10" required value="${esc(fmtD(p.exp))}"></div></div>
   <label class="f" for="fk">Баркод / код</label><input id="fk" value="${esc(p.code)}">
+  <label class="f">Зориулалт</label><div class="ucks">${USES.map(u=>`<label><input type="checkbox" name="fu" value="${u[0]}" ${usesOf(p).includes(u[0])?"checked":""}>${esc(u[1])}</label>`).join("")}</div>
   <label class="f" for="fd">Тайлбар</label><textarea id="fd" rows="4" style="width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;resize:vertical;background:var(--card);color:var(--ink)" placeholder="Найрлага, хэрэглэх заавар, арьсны төрөл…">${esc(p.desc)}</textarea>
   <div class="acts"><button type="button" class="btn ghost" data-close>Болих</button><button class="btn" type="submit">Хадгалах</button></div>
   ${isNew?"":`<button type="button" class="btn sec wide" data-restock="${esc(p.id)}" style="margin-top:10px">+ Үлдэгдэл нэмэх (шинэ орлого)</button>`}
@@ -674,7 +688,7 @@ function editProduct(id){
     const ev=$("#fe").value.trim(),m=ev.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/),ed=m&&new Date(+m[1],m[2]-1,+m[3]);
     if(!m||ed.getMonth()!==m[2]-1||ed.getDate()!==+m[3]){toast(ev?"Огноог 2026/12/30 хэлбэрээр оруулна уу":"Дуусах хугацаагаа заавал оруулна уу");$("#fe").focus();return}
     const expV=m[1]+"-"+pad(m[2])+"-"+pad(m[3]);
-    const o={id:p.id,name,brand:$("#fb").value.trim(),cat:$("#fc").value,sub:$("#fsub").value,price,cost:num($("#fo").value.replace(/[^\d.]/g,"")),stock:Math.round(num($("#fs").value)),exp:expV,code:$("#fk").value.trim(),desc:$("#fd").value.trim(),img:draftImg,created:p.created||Date.now()};
+    const o={id:p.id,name,brand:$("#fb").value.trim(),cat:$("#fc").value,sub:$("#fsub").value,price,cost:num($("#fo").value.replace(/[^\d.]/g,"")),stock:Math.round(num($("#fs").value)),exp:expV,code:$("#fk").value.trim(),desc:$("#fd").value.trim(),uses:[...document.querySelectorAll('#pf input[name=fu]:checked')].map(x=>x.value),img:draftImg,created:p.created||Date.now()};
     closeSheet();try{await S.putProduct(o);toast("Хадгаллаа")}catch(err){toast("Хадгалж чадсангүй")}};
 }
 
@@ -732,10 +746,11 @@ async function checkout(ok){
 function go(v){curView=v;closeSheet();renderBar();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button,[data-close]");if(!b)return;const d=b.dataset;
+  const b=e.target.closest("button,[data-close]");if(!b){const k=e.target.closest(".pc .bk");if(k)k.closest(".fl").classList.remove("on");return}const d=b.dataset;
   if(d.v)go(d.v);else if(d.go)go(d.go);
   else if(d.c){cat=d.c;sub="all";renderShop()}
   else if(d.s){sub=d.s;renderShop()}
+  else if(d.u){use=d.u;renderShop()}
   else if("new" in d)editProduct(null);
   else if("flip" in d){const f=b.closest(".fl");if(f)f.classList.toggle("on")}
   else if(d.edit)editProduct(d.edit);
