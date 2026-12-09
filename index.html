@@ -306,6 +306,17 @@ const norm=d=>{const v=d.data()||{};return Object.assign({},v,{id:v.id||d.id})};
 function localMode(){
   products=L.get("products")||[];sales=L.get("sales")||[];customers=L.get("customers")||[];payments=L.get("payments")||[];restocks=L.get("restocks")||[];shop=L.get("shop")||shop;
   $("#mode").textContent="Энэ утсанд";ready=true;render();
+  seedProducts();
+}
+/* first open on a phone: load the shop's registered product list once */
+async function seedProducts(){
+  let done=false;try{done=!!localStorage.getItem("gs-seeded")}catch(e){}
+  if(done||products.length)return;
+  try{const r=await fetch("products.json",{cache:"no-store"});if(!r.ok)return;const list=await r.json();
+    if(!Array.isArray(list)||products.length)return;
+    products=list.filter(p=>p&&p.id&&p.name).map(p=>({...p,price:num(p.price),cost:num(p.cost),stock:Math.round(num(p.stock))}));
+    L.set("products",products);try{localStorage.setItem("gs-seeded","1")}catch(e){}
+    render();toast(products.length+" бараа ачааллаа")}catch(e){}
 }
 
 /* ---- render ---- */
