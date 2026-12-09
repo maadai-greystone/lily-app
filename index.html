@@ -91,7 +91,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .btn.wide{width:100%}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .top .emb{width:42px;height:42px;flex:none}
-.top small .mode{background:none;padding:0;font-size:inherit;color:#f08aa6}
+.top small .mode{background:none;padding:0;font-size:inherit;color:#f08aa6}.top small .mode::before{content:" · ";color:#e7b9c7}.top small .mode[hidden]{display:none}
 .top h1{letter-spacing:.2px;font-size:22px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:16px 18px;margin-bottom:14px;background:linear-gradient(135deg,#5a1f48 0%,#3a1430 55%,#2a0e23 100%);color:#fbe6ec;box-shadow:0 10px 26px #3a143033}
 .hero h2{font-size:23px;color:#fff;margin:0 0 2px}.hero p{margin:0;font-size:13px;color:#e7b9c7}
@@ -112,7 +112,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
 <header class="top"><div class="wrap">
-  <svg class="emb" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#f08aa6" stroke-width="2"/><g transform="translate(24 30)"><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" fill="#fff"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(-42)" fill="#f08aa6"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(42)" fill="#f08aa6"/></g></svg><div style="flex:1"><h1 id="shopName">Lily Online Shop</h1><small><span id="today"></span> · <span class="mode" id="mode">Ачаалж байна…</span></small></div>
+  <svg class="emb" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#f08aa6" stroke-width="2"/><g transform="translate(24 30)"><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" fill="#fff"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(-42)" fill="#f08aa6"/><path d="M0 0C-5-7-4-16 0-21C4-16 5-7 0 0Z" transform="rotate(42)" fill="#f08aa6"/></g></svg><div style="flex:1"><h1 id="shopName">Lily Online Shop</h1><small><span id="today"></span><span class="mode" id="mode" hidden></span></small></div>
   <button class="ib" id="setBtn" aria-label="Тохиргоо"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 
@@ -334,7 +334,8 @@ const dbOp=op=>{const p=op.col==="settings"?"settings/shop":op.col+"/"+(op.t==="
   const pr=op.t==="set"?db.doc(p).set(op.o):db.doc(p).delete();
   return Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error("timeout")),9000))])};
 function updMode(){const m=$("#mode");if(!m)return;
-  if(!db){m.textContent="Энэ утсанд";return}
+  m.hidden=!(db&&(queue.length||!navigator.onLine));
+  if(!db){m.textContent="";return}
   m.textContent=queue.length?(navigator.onLine?"Илгээж байна · "+queue.length:"Сүлжээгүй · "+queue.length+" хүлээгдэж буй"):(navigator.onLine?"Үүлэнд":"Сүлжээгүй")}
 async function write(op){
   applyLocal(op);
@@ -364,7 +365,7 @@ const norm=d=>{const v=d.data()||{};return Object.assign({},v,{id:v.id||d.id})};
 
 function localMode(){
   products=L.get("products")||[];sales=L.get("sales")||[];customers=L.get("customers")||[];payments=L.get("payments")||[];restocks=L.get("restocks")||[];consign=L.get("consign")||[];shop=L.get("shop")||shop;
-  $("#mode").textContent="Энэ утсанд";ready=true;render();
+  updMode();ready=true;render();
   seedProducts();
 }
 /* first open on a phone: load the shop's registered product list once */
