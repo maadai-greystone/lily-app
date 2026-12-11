@@ -781,7 +781,7 @@ function editProduct(id){
   <div><label class="f" for="fsub">Дэд ангилал *</label><select id="fsub"></select></div></div>
   <div class="two"><div><label class="f" for="fp">Зарах үнэ (₮) *</label><input id="fp" inputmode="numeric" required value="${esc(p.price??"")}"></div>
   <div><label class="f" for="fo">Өртөг үнэ (₮) *</label><input id="fo" inputmode="numeric" required value="${esc(p.cost??"")}"></div></div>
-  <div class="two"><div><label class="f" for="fs">Үлдэгдэл (ш)</label><input id="fs" inputmode="numeric" value="${esc(p.stock??0)}"></div>
+  <div class="two"><div><label class="f" for="fs">Үлдэгдэл (ш)</label><input id="fs" inputmode="numeric" placeholder="0" value="${num(p.stock)?esc(p.stock):""}"></div>
   <div><label class="f" for="fe">Дуусах хугацаа *</label><input id="fe" inputmode="numeric" autocomplete="off" placeholder="2026/12/30" maxlength="10" required value="${esc(fmtD(p.exp))}"></div></div>
   <label class="f" for="fk">Баркод / код</label><input id="fk" value="${esc(p.code)}">
   <label class="f">Зориулалт</label><div class="ucks">${USES.map(u=>`<label><input type="checkbox" name="fu" value="${u[0]}" ${usesOf(p).includes(u[0])?"checked":""}>${esc(u[1])}</label>`).join("")}</div>
@@ -1005,6 +1005,7 @@ render();
 })();
 if("serviceWorker" in navigator&&location.protocol!=="file:"&&!window.claude)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
+document.addEventListener("focusin",e=>{const t=e.target;if(t&&t.tagName==="INPUT"&&t.inputMode==="numeric"&&!t.classList.contains("dt")&&t.value)setTimeout(()=>{try{t.select()}catch(_){}},0)});
 </script>
 </body>
 </html>
