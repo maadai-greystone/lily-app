@@ -723,11 +723,14 @@ function brBackSheet(id){
     const nl={...l,back:num(l.back)+q,hist:[...(l.hist||[]),{t:"back",q,at:Date.now()}]};
     closeSheet();try{await S.put("consign",nl);if(products.some(p=>p.id===l.pid))await setStock(l.pid,q);toast(`${l.name} ×${q} агуулахад буцаж орлоо`)}catch(err){toast("Хадгалж чадсангүй")}};
 }
+let invOrder=null;
 function renderStock(){
   const v=products.reduce((a,p)=>a+num(p.cost)*Math.max(0,num(p.stock)),0),r=products.reduce((a,p)=>a+num(p.price)*Math.max(0,num(p.stock)),0);
   $("#stockSum").innerHTML=`<div>Нэр төрөл<b>${products.length}</b></div><div>Өртгөөр<b>${money(v)}</b></div><div>Зарах үнээр<b>${money(r)}</b></div>`;
   const q=$("#q2").value.trim().toLowerCase();
   const list=products.filter(p=>!q||[p.name,p.brand,p.code,p.sub,catName(p.cat)].join(" ").toLowerCase().includes(q)).sort((a,b)=>num(a.stock)-num(b.stock));
+  /* keep rows in place while the count is being changed; the order refreshes when the warehouse is reopened or searched */
+  if(!invOrder)invOrder=list.map(p=>p.id);else{const ix=new Map(invOrder.map((id,i)=>[id,i]));list.forEach(p=>{if(!ix.has(p.id)){ix.set(p.id,invOrder.length);invOrder.push(p.id)}});list.sort((a,b)=>ix.get(a.id)-ix.get(b.id))}
   $("#inv").innerHTML=!ready?"":list.length?list.map(p=>`<div class="inv"><div class="thumb">${pic(p)}</div><div><button class="nm" data-edit="${esc(p.id)}">${esc(p.name)}</button><div class="sub">${esc([p.brand,catName(p.cat)+(p.sub?" / "+p.sub:"")].filter(Boolean).join(" · "))} · <span class="nowrap">${num(p.price)?money(p.price):"үнэ оруулаагүй"}</span>${brAt(p.id)?` · <b style="color:var(--acc)" class="nowrap">салбарт ${brAt(p.id)} ш</b>`:""}</div>${(x=>`<div class="sub nowrap" style="color:${x.s==="past"?"var(--acc)":x.s==="soon"||x.s==="none"?"var(--warn)":"inherit"};font-weight:${x.s==="ok"?400:700}">${x.s==="none"?"Хугацаа бүртгээгүй":"Дуусах: "+esc(fmtD(p.exp))+(x.s==="ok"?"":" · "+expTxt(x))}</div>`)(expInfo(p))}</div>
     <div class="qty"><button data-sm="${esc(p.id)}" aria-label="Үлдэгдэл хасах">−</button><b style="color:${num(p.stock)<=3?"var(--warn)":"inherit"}">${num(p.stock)}</b><button data-sp="${esc(p.id)}" aria-label="Үлдэгдэл нэмэх">+</button></div><div style="grid-column:1/-1">${num(p.stock)<=0?outActs(p.id):`<button class="btn sec" data-restock="${esc(p.id)}" style="min-height:38px;font-size:13px;padding:0 14px">+ Үлдэгдэл нэмэх</button>`}</div></div>`).join(""):`<div class="empty"><h3>Бараа алга</h3><p>Доорх “+ Шинэ бараа” товчоор нэмнэ.</p></div>`;
 }
@@ -859,7 +862,7 @@ async function checkout(ok){
   catch(e){toast("Борлуулалт хадгалагдсангүй");const b=$("#checkout");if(b)b.disabled=false}
 }
 let viewStack=[];
-function go(v,fromBack){if(!fromBack&&v!==curView){pushNav();viewStack=viewStack.filter(x=>x!==v);viewStack.push(curView)}curView=v;closeSheet();renderBar();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
+function go(v,fromBack){if(v!==curView){invOrder=null;if(v==="stock")renderStock()}if(!fromBack&&v!==curView){pushNav();viewStack=viewStack.filter(x=>x!==v);viewStack.push(curView)}curView=v;closeSheet();renderBar();document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,[data-close]");if(!b){const k=e.target.closest(".pc .bk");if(k)k.closest(".fl").classList.remove("on");return}const d=b.dataset;
@@ -925,7 +928,7 @@ addEventListener("popstate",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 document.addEventListener("input",e=>{const id=e.target.id;
-  if(id==="q")renderShop();else if(id==="q2")renderStock();
+  if(id==="q")renderShop();else if(id==="q2"){invOrder=null;renderStock()}
   else if(id==="disc"){cartState.disc=e.target.value.replace(/[^\d]/g,"");const t=cartTotals();$("#cTot").textContent=money(t.total);$("#checkout").textContent=ckLabel(t);renderCred()}
   else if(id==="pq")renderPick();
   else if(id==="rq"||id==="rcost")renderRinfo();
