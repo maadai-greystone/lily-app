@@ -1,7 +1,7 @@
 /* Lily Shop — works offline.
    The page itself is fetched fresh when there is internet (so updates arrive at once) and served from
    the cache when there is none. Everything else is cached after first use. Raise VERSION on each release. */
-const VERSION = "lily-v15";
+const VERSION = "lily-v16";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

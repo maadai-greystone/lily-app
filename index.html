@@ -375,13 +375,14 @@ async function seedProducts(){
   let list;try{const r=await fetch("products.json",{cache:"no-store"});if(!r.ok)return;list=await r.json()}catch(e){return}
   if(!Array.isArray(list))return;
   list=list.filter(p=>p&&p.id&&p.name).map(p=>({...p,price:num(p.price),cost:num(p.cost),stock:Math.round(num(p.stock)),img:safeImg(p.img)}));
-  let seen=null;try{seen=JSON.parse(localStorage.getItem("gs-seen")||"null")}catch(e){}
+  let seen=null;try{seen=JSON.parse(localStorage.getItem("gs-seen2")||"null")}catch(e){}
   let seeded=false;try{seeded=!!localStorage.getItem("gs-seeded")}catch(e){}
-  const saveSeen=ids=>{try{localStorage.setItem("gs-seen",JSON.stringify(ids))}catch(e){}};
+  const saveSeen=ids=>{try{localStorage.setItem("gs-seen2",JSON.stringify(ids))}catch(e){}};
   if(!Array.isArray(seen)){
-    if(seeded||products.length){saveSeen(list.map(p=>p.id));return} /* phone set up before: take today's list as known */
+    if(seeded||products.length){seen=list.filter(p=>num(p.created)<=1796707400051).map(p=>p.id)} /* phone set up before: only the first 51 count as known, later ones get added */
+    else{
     products=list;L.set("products",products);try{localStorage.setItem("gs-seeded","1")}catch(e){}
-    saveSeen(list.map(p=>p.id));render();if(list.length)toast(list.length+" бараа ачааллаа");return}
+    saveSeen(list.map(p=>p.id));render();if(list.length)toast(list.length+" бараа ачааллаа");return}}
   const known=new Set(seen),have=new Set(products.map(p=>p.id));
   const add=list.filter(p=>!known.has(p.id)&&!have.has(p.id));
   saveSeen([...new Set([...seen,...list.map(p=>p.id)])]);
