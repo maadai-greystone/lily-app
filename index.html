@@ -773,7 +773,7 @@ function openCrop(src,done,cleanup){pushNav();
 function editProduct(id){
   const p=products.find(x=>x.id===id)||{id:uid(),cat:"skin",stock:1};draftImg=safeImg(p.img);const isNew=!products.some(x=>x.id===id);
   openSheet(`<h2>${isNew?"Шинэ бараа":"Бараа засах"}</h2><form id="pf" novalidate>
-  <div class="pick"><div class="thumb" id="pv">${pic({...p,img:draftImg})}</div><div style="flex:1"><label class="btn sec" style="display:inline-grid;place-items:center;cursor:pointer">Зураг сонгох<input type="file" accept="image/*" id="img" hidden></label>
+  <div class="pick"><div class="thumb" id="pv">${pic({...p,img:draftImg})}</div><div style="flex:1"><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn" style="display:inline-grid;place-items:center;cursor:pointer">📷 Зураг дарах<input type="file" accept="image/*" capture="environment" id="imgCam" hidden></label><label class="btn sec" style="display:inline-grid;place-items:center;cursor:pointer">🖼 Цомгоос сонгох<input type="file" accept="image/*" id="img" hidden></label></div>
   <span id="imgActs">${imgActs()}</span></div></div>
   <label class="f" for="fn">Барааны нэр *</label><input id="fn" required value="${esc(p.name)}" placeholder="Жишээ нь: Чийгшүүлэгч крем 50мл">
   <label class="f" for="fb">Брэнд</label><input id="fb" value="${esc(p.brand)}">
@@ -794,7 +794,7 @@ function editProduct(id){
   fillSub(p.sub);$("#fc").onchange=()=>{fillSub("");if(!draftImg)$("#pv").innerHTML=bottle($("#fc").value)};
   const saveImgNow=async u=>{if(isNew)return;const cur=products.find(x=>x.id===p.id);if(!cur)return;try{await S.putProduct({...cur,img:u});toast(u?"Зураг хадгалагдлаа":"Зураг устгагдлаа")}catch(e){toast("Зураг хадгалж чадсангүй")}};
   const setImg=u=>{draftImg=u;$("#pv").innerHTML=`<img src="${draftImg}" alt="">`;$("#imgActs").innerHTML=imgActs();saveImgNow(u)};
-  $("#img").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);openCrop(u,setImg,()=>URL.revokeObjectURL(u))};
+  const onPick=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f);openCrop(u,setImg,()=>URL.revokeObjectURL(u))};$("#img").onchange=onPick;$("#imgCam").onchange=onPick;
   $("#imgActs").onclick=ev=>{const t=ev.target.closest("button");if(!t)return;if(t.id==="adjImg"&&draftImg)openCrop(draftImg,setImg);if(t.id==="rmImg"){draftImg="";$("#pv").innerHTML=bottle($("#fc").value);$("#imgActs").innerHTML=imgActs();saveImgNow("")}};
   const dp=$("#delP");if(dp)dp.onclick=()=>ask("Устгах уу?",`“${p.name}” барааг бүртгэлээс устгана.`,"Устгах",async()=>{cart=cart.filter(c=>c.id!==p.id);saveCart();await S.delProduct(p.id);toast("Устгалаа")});
   $("#pf").onsubmit=async e=>{e.preventDefault();const perr=m=>{toast(m);const x=$("#pfErr");if(x){x.textContent=m;x.scrollIntoView({block:"center",behavior:"smooth"})}};const name=$("#fn").value.trim(),price=num($("#fp").value.replace(/[^\d.]/g,""));
