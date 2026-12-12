@@ -485,6 +485,7 @@ function custSheet(id,keep){
   ${d.overdue?`<p class="alert"><span>Төлөх хугацаа хэтэрсэн зээл байна</span></p>`:""}
   ${d.bal>0?`<form id="payF"><label class="f" for="payAmt">Төлбөр бүртгэх (₮)</label><div style="display:flex;gap:8px"><input id="payAmt" inputmode="numeric" placeholder="${d.bal>0?Math.round(d.bal):0}" value="${esc(amt)}"><button class="btn" style="flex:none">Бүртгэх</button></div>
   ${d.bal>0?`<button type="button" class="link" id="payAll">Бүх өрийг (${money(d.bal)}) төлсөн</button>`:""}</form>`:""}
+  ${d.cs.length||cashS.length?`<button type="button" class="btn sec wide" data-custimg="${esc(id)}" style="margin-top:8px">🖼 Авсан барааг зураг болгох</button>`:""}
   <h3 class="sec">Түүх</h3>${hist.length?hist.map(h=>h.k==="s"?`<div class="hist"><span>${esc(fmtD(dkey(h.s.at)))} · ${h.s.pay==="credit"?"Зээлээр авсан":"Бэлнээр авсан"}</span><b>${money(h.s.total)}</b>
     <span class="m" style="grid-column:1/-1">${(h.s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(h.s.paid)?" · урьдчилгаа "+money(h.s.paid):""}${h.s.due?" · төлөх: "+esc(fmtD(h.s.due)):""}</span>${(r=>r?`<span class="m" style="grid-column:1/-1">Өмнөх үлдэгдэл ${money(r.before)} + энэ удаа ${money(r.amt)} = <b style="color:var(--ink)">нийт ${money(r.after)}</b></span>`:"")(h.s.pay==="credit"&&d.runs[h.s.id])}</div>`
     :`<div class="hist pay"><span>${esc(fmtD(dkey(h.p.at)))} · Төлбөр${h.p.note?" · "+esc(h.p.note):""}</span><b>−${money(h.p.amount)}</b><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-delpay="${esc(h.p.id)}">Төлбөр устгах</button></div>`).join(""):`<p class="note">Одоогоор гүйлгээ алга.</p>`}
@@ -666,58 +667,91 @@ function renderReport(){
   $("#top").innerHTML=top.length?top.map(a=>`<div class="bar"><span>${esc(a.name)} · ${a.q} ш</span><b class="nowrap">${money(a.sum)}</b><i><em style="width:${Math.max(4,a.sum/mx*100)}%"></em></i></div>`).join(""):`<p class="note">Энэ хугацаанд борлуулалт алга.</p>`;
   $("#sales").innerHTML=ls.length?ls.slice(0,100).map(s=>`<div class="sale"><div class="hd"><span>${period==="day"?"":esc(fmtD(dkey(s.at)))+" "}${hm(s.at)}</span><b>${money(s.total)}</b></div>
     <div class="it">${(s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(s.disc)?" · хөнгөлөлт "+money(s.disc):""}${s.note?" · "+esc(s.note):""}${s.pay==="credit"&&s.prevBal!=null?`<br>Өмнөх үлдэгдэл ${money(s.prevBal)} + энэ удаа ${money(num(s.total)-num(s.paid))} = нийт ${money(num(s.prevBal)+num(s.total)-num(s.paid))}`:""}</div>
-    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.dlv?" · 🚚 Хүргэлт":""}${s.custName?" · "+esc(s.custName):""}</span><button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
+    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.dlv?" · 🚚 Хүргэлт":""}${s.custName?" · "+esc(s.custName):""}</span><span style="display:flex;gap:14px"><button class="link" data-saleimg="${esc(s.id)}">🖼 Зураг</button><button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></span></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
 }
 
 
-/* ---- борлуулалтын жагсаалтыг зураг болгох ---- */
+/* ---- борлуулалтын жагсаалтыг зураг болгох (барааны зурагтай) ---- */
 function reportImage(){
   const ls=sales.filter(s=>inPeriod(s.at)).sort((a,b)=>a.at-b.at);
   if(!ls.length){toast("Энэ хугацаанд борлуулалт алга");return}
-  const groups=[["🚚 Хүргэлтээр гаргасан",ls.filter(s=>s.dlv)],["💳 Зээлээр өгсөн",ls.filter(s=>!s.dlv&&s.pay==="credit")],["✅ Зарагдсан (бэлэн)",ls.filter(s=>!s.dlv&&s.pay!=="credit")]].filter(g=>g[1].length);
   const now=new Date(),pl={day:"Өнөөдөр · "+fmtD(dkey(now)),week:"Сүүлийн 7 хоног · "+fmtD(dkey(now-6*864e5))+" – "+fmtD(dkey(now)),month:now.getFullYear()+" оны "+(now.getMonth()+1)+"-р сар"}[period]||"";
-  const W=1080,P=56,FF='-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';
+  const pcs=ls.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+num(i.qty),0),0);
+  salesImage({sub:"Борлуулалтын жагсаалт · "+pl,groups:[["🚚 Хүргэлтээр гаргасан",ls.filter(s=>s.dlv)],["💳 Зээлээр өгсөн",ls.filter(s=>!s.dlv&&s.pay==="credit")],["✅ Зарагдсан (бэлэн)",ls.filter(s=>!s.dlv&&s.pay!=="credit")]],
+    foot:[["Нийт "+ls.length+" гүйлгээ · "+pcs+" ширхэг",money(ls.reduce((a,s)=>a+num(s.total),0))]],name:"Lily-borluulalt-"+dkey(now),showWho:true});
+}
+function custImage(id){
+  const c=customers.find(x=>x.id===id);if(!c)return;const d=debtOf(id);
+  const ls=sales.filter(s=>s.custId===id).sort((a,b)=>a.at-b.at);
+  if(!ls.length){toast("Энэ харилцагчид зарсан бараа алга");return}
+  const taken=ls.reduce((a,s)=>a+num(s.total),0),pays=d.ps.reduce((a,p)=>a+num(p.amount),0);
+  const foot=[["Нийт авсан бараа",money(taken)]];
+  if(d.cs.length){foot.push(["Төлсөн (урьдчилгаа, төлбөр)",money(d.paid)]);foot.push([d.bal<0?"Илүү төлсөн":"Төлөх үлдэгдэл",money(Math.abs(d.bal))])}
+  salesImage({sub:[dn(c),c.phone].filter(Boolean).join(" · "),groups:[["🚚 Хүргэлтээр",ls.filter(s=>s.dlv)],["💳 Зээлээр авсан",ls.filter(s=>!s.dlv&&s.pay==="credit")],["✅ Бэлнээр авсан",ls.filter(s=>!s.dlv&&s.pay!=="credit")],...(d.ps.length?[["💵 Төлсөн төлбөр",[],d.ps]]:[])],
+    foot,name:"Lily-"+String(dn(c)).replace(/[^\p{L}\p{N}]+/gu,"-")+"-"+dkey(Date.now()),showWho:false});
+}
+function saleImage(sid){
+  const s=sales.find(x=>x.id===sid);if(!s)return;
+  salesImage({sub:[s.custName,fmtD(dkey(s.at))].filter(Boolean).join(" · "),groups:[[s.dlv?"🚚 Хүргэлтээр гаргасан":s.pay==="credit"?"💳 Зээлээр өгсөн":"✅ Зарагдсан",[s]]],
+    foot:[["Нийт",money(s.total)]],name:"Lily-"+(s.custName?String(s.custName).replace(/[^\p{L}\p{N}]+/gu,"-")+"-":"")+dkey(s.at),showWho:true});
+}
+async function salesImage({sub,groups,foot,name,showWho}){
+  groups=groups.filter(g=>g[1].length||(g[2]&&g[2].length));
+  const ids=new Set();groups.forEach(g=>g[1].forEach(s=>(s.items||[]).forEach(i=>ids.add(i.id))));
+  const pics={};await Promise.all([...ids].map(id=>{const p=products.find(x=>x.id===id),src=p&&safeImg(p.img);if(!src)return null;
+    return new Promise(r=>{const im=new Image();im.onload=()=>{pics[id]=im;r()};im.onerror=()=>r();im.src=src})}));
+  const W=1080,P=56,T=112,FF='-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';
   const meas=document.createElement("canvas").getContext("2d");
   const wrap=(t,font,max)=>{meas.font=font;const out=[];let line="";for(const w of String(t).split(/\s+/)){const tt=line?line+" "+w:w;if(meas.measureText(tt).width>max&&line){out.push(line);line=w}else line=tt}if(line)out.push(line);return out.length?out:[""]};
-  const F1="700 30px "+FF,F2="600 28px "+FF,F3="400 26px "+FF,FS="400 24px "+FF;
-  /* layout as a list of draw ops, so height is known before drawing */
+  const F2="600 28px "+FF,F3="400 26px "+FF,FS="400 24px "+FF;
+  const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
   const ops=[];let y=0;const add=(h,fn)=>{ops.push([y,fn]);y+=h};
-  add(150,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0,W,150);c.fillStyle="#fff";c.font="700 44px "+FF;c.fillText("Lily Online Shop",P,y0+66);c.font="400 28px "+FF;c.fillStyle="#f4c6d4";c.fillText("Борлуулалтын жагсаалт · "+pl,P,y0+112)});
-  y+=20;let grand=0;
-  for(const [title,list] of groups){
-    const gt=list.reduce((a,s)=>a+num(s.total),0);grand+=gt;
-    add(84,(c,y0)=>{c.fillStyle="#fbe7ee";c.fillRect(P-16,y0+14,W-2*P+32,62);c.fillStyle="#3a1430";c.font="700 32px "+FF;c.fillText(title+" ("+list.length+")",P,y0+56);c.textAlign="right";c.fillText(money(gt),W-P,y0+56);c.textAlign="left"});
+  const hl0=wrap(sub,"400 28px "+FF,W-2*P);
+  add(118+hl0.length*38,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0,W,118+hl0.length*38);c.fillStyle="#fff";c.font="700 44px "+FF;c.fillText("Lily Online Shop",P,y0+66);c.font="400 28px "+FF;c.fillStyle="#f4c6d4";hl0.forEach((l,i)=>c.fillText(l,P,y0+112+i*38))});
+  y+=20;
+  for(const [title,list,pays] of groups){
+    const gt=pays?pays.reduce((a,p)=>a+num(p.amount),0):list.reduce((a,s)=>a+num(s.total),0);
+    add(84,(c,y0)=>{c.fillStyle="#fbe7ee";c.fillRect(P-16,y0+14,W-2*P+32,62);c.fillStyle="#3a1430";c.font="700 32px "+FF;c.fillText(title+" ("+(pays||list).length+")",P,y0+56);c.textAlign="right";c.fillText(money(gt),W-P,y0+56);c.textAlign="left"});
+    if(pays){for(const p of [...pays].sort((a,b)=>a.at-b.at))add(44,(c,y0)=>{c.fillStyle="#2a1622";c.font=F3;c.fillText(fmtD(dkey(p.at))+(p.note?" · "+p.note:""),P,y0+34);c.textAlign="right";c.fillText(money(p.amount),W-P,y0+34);c.textAlign="left"});y+=16;continue}
     for(const s of list){
-      const who=[fmtD(dkey(s.at))+" "+hm(s.at),s.custName,s.note].filter(Boolean).join(" · ");
+      const who=[fmtD(dkey(s.at))+" "+hm(s.at),showWho?s.custName:"",s.note].filter(Boolean).join(" · ");
       const hl=wrap(who,FS,W-2*P);
       add(14+hl.length*32,(c,y0)=>{c.fillStyle="#8a6b7c";c.font=FS;hl.forEach((l,i)=>c.fillText(l,P,y0+38+i*32))});
       for(const it of (s.items||[])){
-        const sum=money(num(it.price)*num(it.qty));meas.font=F2;const rw=meas.measureText(sum).width;
-        const nl=wrap(it.name,F2,W-2*P-rw-40);
-        add(12+nl.length*36+32,(c,y0)=>{c.fillStyle="#2a1622";c.font=F2;nl.forEach((l,i)=>c.fillText(l,P,y0+40+i*36));c.textAlign="right";c.fillText(sum,W-P,y0+40);c.textAlign="left";c.fillStyle="#6b5262";c.font=F3;c.fillText(num(it.qty)+" ш × "+money(it.price),P,y0+40+nl.length*36)});
+        const sum=money(num(it.price)*num(it.qty));meas.font=F2;const rw=meas.measureText(sum).width,X=P+T+22;
+        const nl=wrap(it.name,F2,W-P-X-rw-30),th=nl.length*36+40,h=Math.max(T,th)+16,im=pics[it.id];
+        add(h,(c,y0)=>{const ty=y0+8;
+          c.save();rr(c,P,ty,T,T,16);c.fillStyle="#f6eef1";c.fill();c.clip();
+          if(im){const k=Math.max(T/im.width,T/im.height),w=im.width*k,hh=im.height*k;c.drawImage(im,P+(T-w)/2,ty+(T-hh)/2,w,hh)}
+          else{c.fillStyle="#c9a3b4";c.font="700 44px "+FF;c.textAlign="center";c.fillText(String(it.name||"?").trim().charAt(0).toUpperCase(),P+T/2,ty+T/2+16);c.textAlign="left"}
+          c.restore();c.strokeStyle="#ead7df";c.lineWidth=2;rr(c,P,ty,T,T,16);c.stroke();
+          const tx=ty+Math.max(0,(T-th)/2);
+          c.fillStyle="#2a1622";c.font=F2;nl.forEach((l,i)=>c.fillText(l,X,tx+30+i*36));c.textAlign="right";c.fillText(sum,W-P,tx+30);c.textAlign="left";
+          c.fillStyle="#6b5262";c.font=F3;c.fillText(num(it.qty)+" ш × "+money(it.price),X,tx+30+nl.length*36)});
       }
-      const ex=[];if(num(s.disc))ex.push(["Хөнгөлөлт","−"+money(s.disc)]);if(s.pay==="credit"&&num(s.paid))ex.push(["Урьдчилж төлсөн","−"+money(s.paid)]);if(s.pay==="credit")ex.push(["Зээлийн үлдэгдэл",money(num(s.total)-num(s.paid))]);
+      const ex=[];if(num(s.disc))ex.push(["Хөнгөлөлт","−"+money(s.disc)]);if(s.pay==="credit"&&num(s.paid))ex.push(["Урьдчилж төлсөн","−"+money(s.paid)]);if(s.pay==="credit")ex.push(["Зээлээр үлдсэн",money(num(s.total)-num(s.paid))]);
       for(const [a,b] of ex)add(38,(c,y0)=>{c.fillStyle="#c2185b";c.font=F3;c.fillText(a,P,y0+30);c.textAlign="right";c.fillText(b,W-P,y0+30);c.textAlign="left"});
       add(24,(c,y0)=>{c.strokeStyle="#ead7df";c.lineWidth=2;c.beginPath();c.moveTo(P,y0+14);c.lineTo(W-P,y0+14);c.stroke()});
     }
     y+=16;
   }
-  const pcs=ls.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+num(i.qty),0),0);
-  add(130,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0+10,W,120);c.fillStyle="#fff";c.font="400 28px "+FF;c.fillText("Нийт "+ls.length+" гүйлгээ · "+pcs+" ширхэг",P,y0+82);c.font="700 44px "+FF;c.textAlign="right";c.fillText(money(grand),W-P,y0+86);c.textAlign="left"});
+  const fh=40+foot.length*64;
+  add(fh+10,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0+10,W,fh);foot.forEach(([a,b],i)=>{const last=i===foot.length-1,yy=y0+10+(foot.length===1?fh/2+14:46+i*64);c.fillStyle=last?"#fff":"#f4c6d4";c.font="400 28px "+FF;c.fillText(a,P,yy);c.font=(last?"700 44px ":"600 32px ")+FF;c.fillStyle="#fff";c.textAlign="right";c.fillText(b,W-P,yy+(last&&foot.length===1?4:0));c.textAlign="left"})});
   const H=Math.ceil(y);const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
-  c.fillStyle="#fffafb";c.fillRect(0,0,W,H);c.textBaseline="alphabetic";for(const [y0,fn] of ops)fn(c,y0);
-  const name="Lily-borluulalt-"+dkey(now)+".png";
+  c.fillStyle="#fffafb";c.fillRect(0,0,W,H);for(const [y0,fn] of ops)fn(c,y0);
+  name+=".png";
   cv.toBlob(blob=>{if(!blob){toast("Зураг үүсгэж чадсангүй");return}
     const url=URL.createObjectURL(blob);pushNav();
     const ov=document.createElement("div");ov.className="crop";
-    ov.innerHTML=`<div class="cbox" style="max-height:92vh"><h3 style="font-size:22px">Борлуулалтын жагсаалт</h3><p class="note" style="margin:4px 0 10px">Зургийг удаан дарж хадгалж болно.</p>
-    <div style="overflow:auto;border-radius:12px;border:1px solid var(--line);flex:1;min-height:0"><img src="${url}" alt="Борлуулалтын жагсаалт" style="width:100%;display:block"></div>
-    <div class="acts" style="margin-top:12px"><button type="button" class="btn ghost" data-k="x">Хаах</button>${navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:"image/png"})]})?'<button type="button" class="btn sec" data-k="sh">Илгээх</button>':""}<button type="button" class="btn" data-k="dl">Хадгалах</button></div></div>`;
+    let canSh=false;try{canSh=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:"image/png"})]}))}catch(_){}
+    ov.innerHTML=`<div class="cbox" style="max-height:92vh"><h3 style="font-size:22px">Зураг бэлэн боллоо</h3><p class="note" style="margin:4px 0 10px">Зургийг удаан дарж хадгалж болно.</p>
+    <div style="overflow:auto;border-radius:12px;border:1px solid var(--line);flex:1;min-height:0"><img src="${url}" alt="Борлуулалтын зураг" style="width:100%;display:block"></div>
+    <div class="acts" style="margin-top:12px"><button type="button" class="btn ghost" data-k="x">Хаах</button>${canSh?'<button type="button" class="btn sec" data-k="sh">Илгээх</button>':""}<button type="button" class="btn" data-k="dl">Хадгалах</button></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener("click",async e=>{const k=e.target.dataset&&e.target.dataset.k;
       if(k==="x"){ov.remove();URL.revokeObjectURL(url)}
       else if(k==="dl"){const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Зураг хадгалагдлаа")}
-      else if(k==="sh"){try{await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:"Борлуулалтын жагсаалт"})}catch(_){}}
+      else if(k==="sh"){try{await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:"Lily Online Shop"})}catch(_){}}
     });
   },"image/png");
 }
@@ -955,6 +989,8 @@ document.addEventListener("click",e=>{
   else if(d.csold)brSoldSheet(d.csold);
   else if(d.cback)brBackSheet(d.cback);
   else if(d.repimg)reportImage();
+  else if(d.custimg)custImage(d.custimg);
+  else if(d.saleimg)saleImage(d.saleimg);
   else if(d.p){period=d.p;document.querySelectorAll("#period button").forEach(x=>x.classList.toggle("on",x===b));renderReport()}
   else if(d.void&&(sales.find(x=>x.id===d.void)||{}).consignId){const s=sales.find(x=>x.id===d.void);ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, барааг “${s.branch}” салбарын зарагдаагүй бараанд буцаана.`,"Буцаах",async()=>{try{await S.delSale(s.id);const l=consign.find(x=>x.id===s.consignId);if(l){const q=(s.items||[]).reduce((a,i)=>a+num(i.qty),0);await S.put("consign",{...l,sold:Math.max(0,num(l.sold)-q),soldSum:Math.max(0,num(l.soldSum)-num(s.total)),hist:[...(l.hist||[]).filter(h=>h.sale!==s.id)]})}toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
   else if(d.void){const s=sales.find(x=>x.id===d.void);if(s)ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, бараануудыг агуулахад буцааж нэмнэ.`,"Буцаах",async()=>{try{await S.delSale(s.id);for(const i of s.items||[])if(products.some(p=>p.id===i.id))await setStock(i.id,num(i.qty));toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
