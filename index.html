@@ -810,16 +810,20 @@ function saleEditSheet(sid){
   <label class="f" for="sed">Хөнгөлөлт (₮)</label><input id="sed" inputmode="numeric" autocomplete="off" value="${num(s.disc)||""}" placeholder="0">
   ${s.pay==="credit"?`<label class="f" for="sea">Урьдчилж төлсөн (₮)</label><input id="sea" inputmode="numeric" autocomplete="off" value="${num(s.paid)||""}" placeholder="0">`:""}
   <div class="line tot" style="margin-top:14px"><span>Нийт</span><span id="seT" class="nowrap"></span></div>
-  <p class="note">Тайлан${s.pay==="credit"?", харилцагчийн зээлийн үлдэгдэл":""} шинэ үнээр шууд шинэчлэгдэнэ. Агуулахын үлдэгдэл өөрчлөгдөхгүй.</p>
+  <p class="note">Тайлан${s.pay==="credit"?", харилцагчийн зээлийн үлдэгдэл":""} шинэ үнээр шууд шинэчлэгдэнэ. Агуулах дахь барааны үнэ хуучин үнээрээ байвал хамт засагдана.</p>
   <div class="acts"><button type="button" class="btn ghost" data-close>Болих</button><button class="btn">Хадгалах</button></div></form>`);
   const vals=()=>{const pr=its.map((_,k)=>Math.round(num($("#sep"+k).value.replace(/[^\d]/g,""))));const sub=its.reduce((a,i,k)=>a+pr[k]*num(i.qty),0);const disc=Math.min(sub,Math.round(num($("#sed").value.replace(/[^\d]/g,""))));return{pr,sub,disc,total:sub-disc}};
   const upd=()=>{$("#seT").textContent=money(vals().total)};upd();
   $("#sef").oninput=upd;
   $("#sef").onsubmit=async e=>{e.preventDefault();const v=vals();
     if(v.pr.some(p=>p<=0)){toast("Бүх барааны үнийг оруулна уу");return}
+    {const k=its.findIndex((i,k)=>num(i.cost)>0&&v.pr[k]<=num(i.cost));if(k>=0){toast(`“${its[k].name}”: зарах үнэ өртөг үнээс (${money(its[k].cost)}) бага байна. Шалгаад засна уу`);$("#sep"+k).focus();$("#sep"+k).select();return}}
     const o={...s,items:its.map((i,k)=>({...i,price:v.pr[k]})),sub:v.sub,disc:v.disc,total:v.total,edited:Date.now()};
     if(s.pay==="credit"){const a=Math.round(num($("#sea").value.replace(/[^\d]/g,"")));if(a>v.total){toast("Урьдчилгаа нийт дүнгээс их байна");return}o.paid=a}
-    closeSheet();try{await S.putSale(o);toast("Засагдлаа: "+money(s.total)+" → "+money(v.total))}catch(err){toast("Хадгалж чадсангүй")}};
+    closeSheet();try{await S.putSale(o);let np=0;
+      for(const [k,i] of its.entries()){const oP=num(i.price),nP=v.pr[k],p=products.find(x=>x.id===i.id);
+        if(nP!==oP&&p&&num(p.price)===oP){await S.putProduct({...p,price:nP});await repriceSales(p.id,oP,nP,0,0);np++}}
+      toast("Засагдлаа: "+money(s.total)+" → "+money(v.total)+(np?" · агуулахын үнэ хамт засагдлаа":""))}catch(err){toast("Хадгалж чадсангүй")}};
 }
 function brSoldSheet(id){
   const l=consign.find(x=>x.id===id);if(!l)return;const mx=brLeft(l);
@@ -927,12 +931,25 @@ function editProduct(id){
   $("#pf").onsubmit=async e=>{e.preventDefault();const perr=m=>{toast(m);const x=$("#pfErr");if(x){x.textContent=m;x.scrollIntoView({block:"center",behavior:"smooth"})}};const name=$("#fn").value.trim(),price=num($("#fp").value.replace(/[^\d.]/g,""));
     if(!name||price<=0){perr("Нэр, үнээ оруулна уу");return}
     if(num($("#fo").value.replace(/[^\d.]/g,""))<=0){perr("Өртөг үнээ оруулна уу");$("#fo").focus();return}
+    {const co=num($("#fo").value.replace(/[^\d.]/g,""));if(co>=price){perr(`Өртөг үнэ (${money(co)}) зарах үнээс (${money(price)}) ${co===price?"тэнцүү":"их"} байна. Үнээ шалгаад засна уу.`);$("#fo").focus();$("#fo").select();return}}
     const ev=$("#fe").value.trim(),m=ev.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/),ed=m&&new Date(+m[1],m[2]-1,+m[3]);
     if(!m||ed.getMonth()!==m[2]-1||ed.getDate()!==+m[3]){perr(ev?"Огноог 2026/12/30 хэлбэрээр оруулна уу":"Дуусах хугацаагаа заавал оруулна уу");$("#fe").focus();return}
     const expV=m[1]+"-"+pad(m[2])+"-"+pad(m[3]);
     const o={id:p.id,name,brand:$("#fb").value.trim(),cat:$("#fc").value,sub:$("#fsub").value,price,cost:num($("#fo").value.replace(/[^\d.]/g,"")),stock:Math.round(num($("#fs").value)),exp:expV,code:$("#fk").value.trim(),desc:$("#fd").value.trim(),uses:[...document.querySelectorAll('#pf input[name=fu]:checked')].map(x=>x.value),img:draftImg,created:p.created||Date.now()};
-    closeSheet();try{await S.putProduct(o);toast("Хадгаллаа")}catch(err){toast("Хадгалж чадсангүй")}};
+    closeSheet();try{await S.putProduct(o);
+      const oP=num(p.price),oC=num(p.cost);let n=0;if(products.some(x=>x.id===p.id)&&((oP&&oP!==o.price)||(oC&&oC!==o.cost)))n=await repriceSales(p.id,oP,o.price,oC,o.cost);
+      toast(n?`Хадгаллаа · ${n} борлуулалтын үнэ хамт засагдлаа`:"Хадгаллаа")}catch(err){toast("Хадгалж чадсангүй")}};
 }
+
+/* барааны үнэ, өртөг засахад өмнөх борлуулалтад хуучин үнээрээ орсон мөрүүдийг хамт засна */
+async function repriceSales(pid,oP,nP,oC,nC){let n=0;
+  for(const s of sales.filter(x=>!x.consignId&&(x.items||[]).some(i=>i.id===pid))){
+    let ch=false;const items=s.items.map(i=>{if(i.id!==pid)return i;const o={...i};
+      if(nP!==oP&&num(i.price)===oP){o.price=nP;ch=true}if(nC!==oC&&num(i.cost)===oC){o.cost=nC;ch=true}return o});
+    if(!ch)continue;const sub=items.reduce((a,i)=>a+num(i.price)*num(i.qty),0),disc=Math.min(sub,num(s.disc)),total=sub-disc;
+    const o={...s,items,sub,disc,total,edited:Date.now()};if(s.pay==="credit")o.paid=Math.min(num(s.paid),total);
+    try{await S.putSale(o);n++}catch(e){}}
+  return n}
 
 /* ---- actions ---- */
 async function setStock(id,delta){const p=products.find(x=>x.id===id);if(!p)return;const o={...p,stock:Math.max(0,num(p.stock)+delta)};try{await S.putProduct(o)}catch(e){toast("Хадгалж чадсангүй")}}
