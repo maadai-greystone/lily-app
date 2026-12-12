@@ -487,7 +487,7 @@ function custSheet(id,keep){
   ${d.bal>0?`<button type="button" class="link" id="payAll">Бүх өрийг (${money(d.bal)}) төлсөн</button>`:""}</form>`:""}
   ${d.cs.length||cashS.length?`<button type="button" class="btn sec wide" data-custimg="${esc(id)}" style="margin-top:8px">🖼 Авсан барааг зураг болгох</button>`:""}
   <h3 class="sec">Түүх</h3>${hist.length?hist.map(h=>h.k==="s"?`<div class="hist"><span>${esc(fmtD(dkey(h.s.at)))} · ${h.s.pay==="credit"?"Зээлээр авсан":"Бэлнээр авсан"}</span><b>${money(h.s.total)}</b>
-    <span class="m" style="grid-column:1/-1">${(h.s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(h.s.paid)?" · урьдчилгаа "+money(h.s.paid):""}${h.s.due?" · төлөх: "+esc(fmtD(h.s.due)):""}</span>${(r=>r?`<span class="m" style="grid-column:1/-1">Өмнөх үлдэгдэл ${money(r.before)} + энэ удаа ${money(r.amt)} = <b style="color:var(--ink)">нийт ${money(r.after)}</b></span>`:"")(h.s.pay==="credit"&&d.runs[h.s.id])}</div>`
+    <span class="m" style="grid-column:1/-1">${(h.s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(h.s.paid)?" · урьдчилгаа "+money(h.s.paid):""}${h.s.due?" · төлөх: "+esc(fmtD(h.s.due)):""}</span><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-editsale="${esc(h.s.id)}">✏️ Үнэ засах</button>${(r=>r?`<span class="m" style="grid-column:1/-1">Өмнөх үлдэгдэл ${money(r.before)} + энэ удаа ${money(r.amt)} = <b style="color:var(--ink)">нийт ${money(r.after)}</b></span>`:"")(h.s.pay==="credit"&&d.runs[h.s.id])}</div>`
     :`<div class="hist pay"><span>${esc(fmtD(dkey(h.p.at)))} · Төлбөр${h.p.note?" · "+esc(h.p.note):""}</span><b>−${money(h.p.amount)}</b><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-delpay="${esc(h.p.id)}">Төлбөр устгах</button></div>`).join(""):`<p class="note">Одоогоор гүйлгээ алга.</p>`}
   <div class="acts"><button class="btn ghost" data-close>Хаах</button><button class="btn sec" data-editcust="${esc(id)}">Засах</button></div>
   ${d.cs.length||d.ps.length||cashS.length?"":`<button class="btn ghost wide" id="delCust" style="margin-top:10px;color:var(--acc)">Харилцагч устгах</button>`}</div>`);
@@ -667,7 +667,7 @@ function renderReport(){
   $("#top").innerHTML=top.length?top.map(a=>`<div class="bar"><span>${esc(a.name)} · ${a.q} ш</span><b class="nowrap">${money(a.sum)}</b><i><em style="width:${Math.max(4,a.sum/mx*100)}%"></em></i></div>`).join(""):`<p class="note">Энэ хугацаанд борлуулалт алга.</p>`;
   $("#sales").innerHTML=ls.length?ls.slice(0,100).map(s=>`<div class="sale"><div class="hd"><span>${period==="day"?"":esc(fmtD(dkey(s.at)))+" "}${hm(s.at)}</span><b>${money(s.total)}</b></div>
     <div class="it">${(s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(s.disc)?" · хөнгөлөлт "+money(s.disc):""}${s.note?" · "+esc(s.note):""}${s.pay==="credit"&&s.prevBal!=null?`<br>Өмнөх үлдэгдэл ${money(s.prevBal)} + энэ удаа ${money(num(s.total)-num(s.paid))} = нийт ${money(num(s.prevBal)+num(s.total)-num(s.paid))}`:""}</div>
-    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.dlv?" · 🚚 Хүргэлт":""}${s.custName?" · "+esc(s.custName):""}</span><span style="display:flex;gap:14px"><button class="link" data-saleimg="${esc(s.id)}">🖼 Зураг</button><button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></span></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
+    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.dlv?" · 🚚 Хүргэлт":""}${s.custName?" · "+esc(s.custName):""}</span><span style="display:flex;gap:14px"><button class="link" data-saleimg="${esc(s.id)}">🖼 Зураг</button>${s.consignId?"":`<button class="link" data-editsale="${esc(s.id)}">✏️ Засах</button>`}<button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></span></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
 }
 
 
@@ -800,6 +800,26 @@ function brGiveSheet(){
     const l=ex?{...ex,qty:num(ex.qty)+q,price:num(p.price),cost:num(p.cost),hist:[...(ex.hist||[]),{t:"give",q,at:Date.now()}]}
       :{id:uid(),branch:br,pid:p.id,name:p.name,qty:q,sold:0,back:0,soldSum:0,price:num(p.price),cost:num(p.cost),at:Date.now(),hist:[{t:"give",q,at:Date.now()}]};
     closeSheet();try{await S.put("consign",l);await setStock(p.id,-q);brSel=br;toast(`${br}: ${p.name} ×${q} өглөө`)}catch(err){toast("Хадгалж чадсангүй")}};
+}
+function saleEditSheet(sid){
+  const s=sales.find(x=>x.id===sid);if(!s)return;
+  if(s.consignId){toast("Салбарын борлуулалтыг Агуулах → Салбарт өгсөн хэсгээс засна");return}
+  const its=s.items||[];
+  openSheet(`<h2>Борлуулалт засах</h2><p class="note" style="margin:0">${esc(fmtD(dkey(s.at)))} ${hm(s.at)}${s.custName?" · "+esc(s.custName):""}</p><form id="sef">
+  ${its.map((i,k)=>`<label class="f" for="sep${k}">${esc(i.name)} · ${num(i.qty)} ш — нэгж үнэ (₮)</label><input id="sep${k}" class="sep" inputmode="numeric" autocomplete="off" value="${num(i.price)||""}" placeholder="0">`).join("")}
+  <label class="f" for="sed">Хөнгөлөлт (₮)</label><input id="sed" inputmode="numeric" autocomplete="off" value="${num(s.disc)||""}" placeholder="0">
+  ${s.pay==="credit"?`<label class="f" for="sea">Урьдчилж төлсөн (₮)</label><input id="sea" inputmode="numeric" autocomplete="off" value="${num(s.paid)||""}" placeholder="0">`:""}
+  <div class="line tot" style="margin-top:14px"><span>Нийт</span><span id="seT" class="nowrap"></span></div>
+  <p class="note">Тайлан${s.pay==="credit"?", харилцагчийн зээлийн үлдэгдэл":""} шинэ үнээр шууд шинэчлэгдэнэ. Агуулахын үлдэгдэл өөрчлөгдөхгүй.</p>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Болих</button><button class="btn">Хадгалах</button></div></form>`);
+  const vals=()=>{const pr=its.map((_,k)=>Math.round(num($("#sep"+k).value.replace(/[^\d]/g,""))));const sub=its.reduce((a,i,k)=>a+pr[k]*num(i.qty),0);const disc=Math.min(sub,Math.round(num($("#sed").value.replace(/[^\d]/g,""))));return{pr,sub,disc,total:sub-disc}};
+  const upd=()=>{$("#seT").textContent=money(vals().total)};upd();
+  $("#sef").oninput=upd;
+  $("#sef").onsubmit=async e=>{e.preventDefault();const v=vals();
+    if(v.pr.some(p=>p<=0)){toast("Бүх барааны үнийг оруулна уу");return}
+    const o={...s,items:its.map((i,k)=>({...i,price:v.pr[k]})),sub:v.sub,disc:v.disc,total:v.total,edited:Date.now()};
+    if(s.pay==="credit"){const a=Math.round(num($("#sea").value.replace(/[^\d]/g,"")));if(a>v.total){toast("Урьдчилгаа нийт дүнгээс их байна");return}o.paid=a}
+    closeSheet();try{await S.putSale(o);toast("Засагдлаа: "+money(s.total)+" → "+money(v.total))}catch(err){toast("Хадгалж чадсангүй")}};
 }
 function brSoldSheet(id){
   const l=consign.find(x=>x.id===id);if(!l)return;const mx=brLeft(l);
@@ -991,6 +1011,7 @@ document.addEventListener("click",e=>{
   else if(d.repimg)reportImage();
   else if(d.custimg)custImage(d.custimg);
   else if(d.saleimg)saleImage(d.saleimg);
+  else if(d.editsale)saleEditSheet(d.editsale);
   else if(d.p){period=d.p;document.querySelectorAll("#period button").forEach(x=>x.classList.toggle("on",x===b));renderReport()}
   else if(d.void&&(sales.find(x=>x.id===d.void)||{}).consignId){const s=sales.find(x=>x.id===d.void);ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, барааг “${s.branch}” салбарын зарагдаагүй бараанд буцаана.`,"Буцаах",async()=>{try{await S.delSale(s.id);const l=consign.find(x=>x.id===s.consignId);if(l){const q=(s.items||[]).reduce((a,i)=>a+num(i.qty),0);await S.put("consign",{...l,sold:Math.max(0,num(l.sold)-q),soldSum:Math.max(0,num(l.soldSum)-num(s.total)),hist:[...(l.hist||[]).filter(h=>h.sale!==s.id)]})}toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
   else if(d.void){const s=sales.find(x=>x.id===d.void);if(s)ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, бараануудыг агуулахад буцааж нэмнэ.`,"Буцаах",async()=>{try{await S.delSale(s.id);for(const i of s.items||[])if(products.some(p=>p.id===i.id))await setStock(i.id,num(i.qty));toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
