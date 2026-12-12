@@ -182,6 +182,7 @@ h3.sec{font-size:20px;margin:22px 0 10px}
 <section class="view" id="v-report">
   <h2 style="font-size:30px;margin:4px 0 4px">Борлуулалт</h2>
   <div class="seg" id="period"><button data-p="day" class="on">Өнөөдөр</button><button data-p="week">7 хоног</button><button data-p="month">Энэ сар</button></div>
+  <button class="btn sec wide" data-repimg="1" style="margin-bottom:12px">🖼 Жагсаалтыг зураг болгож хадгалах</button>
   <div class="stats" id="stats"></div>
   <div id="alerts"></div>
   <h3 class="sec">Их зарагдсан бараа</h3><div id="top"></div>
@@ -253,6 +254,8 @@ nav.tabs svg{width:24px;height:24px}
 .toast{position:fixed;left:50%;bottom:calc(144px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:#fff;padding:12px 18px;border-radius:14px;z-index:60;font-weight:600;box-shadow:0 8px 24px #0004;display:none;max-width:90vw}
 .toast.on{display:block}
 .crop{position:fixed;inset:0;z-index:55;background:#1a0a14d9;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlv{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-weight:600;cursor:pointer}
+.dlv input{width:22px;height:22px;min-height:0;accent-color:var(--acc);margin:0}
 .cbox{background:var(--bg);border-radius:22px;padding:18px;width:100%;max-width:380px;display:flex;flex-direction:column;align-items:stretch}
 .cframe{position:relative;margin:0 auto;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;box-shadow:0 0 0 2px var(--acc);background:#fff}
 .cframe:active{cursor:grabbing}.cframe canvas{display:block}
@@ -612,7 +615,7 @@ function cartTotals(){
   const disc=Math.min(sub,Math.max(0,num(cartState.disc)));
   return{items,sub,disc,total:sub-disc};
 }
-let cartState={disc:"",pay:"cash",note:"",cname:"",cphone:"",cfb:"",cemail:"",adv:"",due:"",takeD:null};
+let cartState={disc:"",pay:"cash",note:"",cname:"",cphone:"",cfb:"",cemail:"",adv:"",due:"",takeD:null,dlv:false};
 function renderCart(){
   const t=cartTotals();
   if(!t.items.length){$("#cartList").innerHTML=`<div class="empty"><h3>Сагс хоосон</h3><p>“Бараа” хэсгээс + товч дарж нэмнэ.</p><button class="btn sec" data-go="shop">Бараа руу очих</button></div>`;$("#cartBox").innerHTML="";return}
@@ -623,17 +626,19 @@ function renderCart(){
     $("#cartBox").innerHTML=`<div class="receipt"><div class="line"><span>Дүн</span><b id="cSub"></b></div>
     <label class="f" for="disc">Хөнгөлөлт (₮)</label><input id="disc" inputmode="numeric" placeholder="0">
     <label class="f">Төлбөрийн хэлбэр</label><div class="seg" id="pay" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-pay="cash">Бэлэн төлөлт</button><button data-pay="credit">Зээлээр</button></div>
+    <label class="dlv"><input type="checkbox" id="dlv"> 🚚 Хүргэлтээр гаргах</label>
     <div id="credBox"></div>
     <label class="f" for="cnote">Тэмдэглэл (заавал биш)</label><input id="cnote" placeholder="Хүргэлтийн хаяг, тэмдэглэл…">
     <div class="line tot"><span>Нийт</span><span id="cTot" class="nowrap"></span></div>
     <button class="btn wide" id="checkout" style="margin-top:12px;min-height:56px;font-size:18px">Борлуулалт хийх</button>
     <button class="btn ghost wide" id="clearCart" style="margin-top:8px">Сагс хоослох</button></div>`;
-    $("#disc").value=cartState.disc;$("#cnote").value=cartState.note;credSig="";
+    $("#disc").value=cartState.disc;$("#cnote").value=cartState.note;credSig="";$("#dlv").onchange=e=>{cartState.dlv=e.target.checked};
   }
   if(cartState.pay!=="cash"&&cartState.pay!=="credit")cartState.pay="cash";
   renderCred();
   $("#cSub").textContent=money(t.sub);$("#cTot").textContent=money(t.total);$("#checkout").textContent=ckLabel(t);
   document.querySelectorAll("#pay button").forEach(b=>b.classList.toggle("on",b.dataset.pay===cartState.pay));
+  if($("#dlv"))$("#dlv").checked=!!cartState.dlv;
 }
 function inPeriod(t){const d=new Date(),s=new Date(t);if(period==="day")return dkey(t)===dkey(d);if(period==="week")return d-s<7*864e5;return s.getFullYear()===d.getFullYear()&&s.getMonth()===d.getMonth()}
 function renderReport(){
@@ -661,7 +666,60 @@ function renderReport(){
   $("#top").innerHTML=top.length?top.map(a=>`<div class="bar"><span>${esc(a.name)} · ${a.q} ш</span><b class="nowrap">${money(a.sum)}</b><i><em style="width:${Math.max(4,a.sum/mx*100)}%"></em></i></div>`).join(""):`<p class="note">Энэ хугацаанд борлуулалт алга.</p>`;
   $("#sales").innerHTML=ls.length?ls.slice(0,100).map(s=>`<div class="sale"><div class="hd"><span>${period==="day"?"":esc(fmtD(dkey(s.at)))+" "}${hm(s.at)}</span><b>${money(s.total)}</b></div>
     <div class="it">${(s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(s.disc)?" · хөнгөлөлт "+money(s.disc):""}${s.note?" · "+esc(s.note):""}${s.pay==="credit"&&s.prevBal!=null?`<br>Өмнөх үлдэгдэл ${money(s.prevBal)} + энэ удаа ${money(num(s.total)-num(s.paid))} = нийт ${money(num(s.prevBal)+num(s.total)-num(s.paid))}`:""}</div>
-    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.custName?" · "+esc(s.custName):""}</span><button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
+    <div class="ft"><span class="pill" style="${s.pay==="credit"?"background:var(--acc);color:#fff":""}">${s.pay==="credit"?"Зээл":"Бэлэн"}${s.dlv?" · 🚚 Хүргэлт":""}${s.custName?" · "+esc(s.custName):""}</span><button class="link" data-void="${esc(s.id)}">Буцаалт хийх</button></div></div>`).join(""):`<p class="note">Гүйлгээ алга.</p>`;
+}
+
+
+/* ---- борлуулалтын жагсаалтыг зураг болгох ---- */
+function reportImage(){
+  const ls=sales.filter(s=>inPeriod(s.at)).sort((a,b)=>a.at-b.at);
+  if(!ls.length){toast("Энэ хугацаанд борлуулалт алга");return}
+  const groups=[["🚚 Хүргэлтээр гаргасан",ls.filter(s=>s.dlv)],["💳 Зээлээр өгсөн",ls.filter(s=>!s.dlv&&s.pay==="credit")],["✅ Зарагдсан (бэлэн)",ls.filter(s=>!s.dlv&&s.pay!=="credit")]].filter(g=>g[1].length);
+  const now=new Date(),pl={day:"Өнөөдөр · "+fmtD(dkey(now)),week:"Сүүлийн 7 хоног · "+fmtD(dkey(now-6*864e5))+" – "+fmtD(dkey(now)),month:now.getFullYear()+" оны "+(now.getMonth()+1)+"-р сар"}[period]||"";
+  const W=1080,P=56,FF='-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';
+  const meas=document.createElement("canvas").getContext("2d");
+  const wrap=(t,font,max)=>{meas.font=font;const out=[];let line="";for(const w of String(t).split(/\s+/)){const tt=line?line+" "+w:w;if(meas.measureText(tt).width>max&&line){out.push(line);line=w}else line=tt}if(line)out.push(line);return out.length?out:[""]};
+  const F1="700 30px "+FF,F2="600 28px "+FF,F3="400 26px "+FF,FS="400 24px "+FF;
+  /* layout as a list of draw ops, so height is known before drawing */
+  const ops=[];let y=0;const add=(h,fn)=>{ops.push([y,fn]);y+=h};
+  add(150,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0,W,150);c.fillStyle="#fff";c.font="700 44px "+FF;c.fillText("Lily Online Shop",P,y0+66);c.font="400 28px "+FF;c.fillStyle="#f4c6d4";c.fillText("Борлуулалтын жагсаалт · "+pl,P,y0+112)});
+  y+=20;let grand=0;
+  for(const [title,list] of groups){
+    const gt=list.reduce((a,s)=>a+num(s.total),0);grand+=gt;
+    add(84,(c,y0)=>{c.fillStyle="#fbe7ee";c.fillRect(P-16,y0+14,W-2*P+32,62);c.fillStyle="#3a1430";c.font="700 32px "+FF;c.fillText(title+" ("+list.length+")",P,y0+56);c.textAlign="right";c.fillText(money(gt),W-P,y0+56);c.textAlign="left"});
+    for(const s of list){
+      const who=[fmtD(dkey(s.at))+" "+hm(s.at),s.custName,s.note].filter(Boolean).join(" · ");
+      const hl=wrap(who,FS,W-2*P);
+      add(14+hl.length*32,(c,y0)=>{c.fillStyle="#8a6b7c";c.font=FS;hl.forEach((l,i)=>c.fillText(l,P,y0+38+i*32))});
+      for(const it of (s.items||[])){
+        const sum=money(num(it.price)*num(it.qty));meas.font=F2;const rw=meas.measureText(sum).width;
+        const nl=wrap(it.name,F2,W-2*P-rw-40);
+        add(12+nl.length*36+32,(c,y0)=>{c.fillStyle="#2a1622";c.font=F2;nl.forEach((l,i)=>c.fillText(l,P,y0+40+i*36));c.textAlign="right";c.fillText(sum,W-P,y0+40);c.textAlign="left";c.fillStyle="#6b5262";c.font=F3;c.fillText(num(it.qty)+" ш × "+money(it.price),P,y0+40+nl.length*36)});
+      }
+      const ex=[];if(num(s.disc))ex.push(["Хөнгөлөлт","−"+money(s.disc)]);if(s.pay==="credit"&&num(s.paid))ex.push(["Урьдчилж төлсөн","−"+money(s.paid)]);if(s.pay==="credit")ex.push(["Зээлийн үлдэгдэл",money(num(s.total)-num(s.paid))]);
+      for(const [a,b] of ex)add(38,(c,y0)=>{c.fillStyle="#c2185b";c.font=F3;c.fillText(a,P,y0+30);c.textAlign="right";c.fillText(b,W-P,y0+30);c.textAlign="left"});
+      add(24,(c,y0)=>{c.strokeStyle="#ead7df";c.lineWidth=2;c.beginPath();c.moveTo(P,y0+14);c.lineTo(W-P,y0+14);c.stroke()});
+    }
+    y+=16;
+  }
+  const pcs=ls.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+num(i.qty),0),0);
+  add(130,(c,y0)=>{c.fillStyle="#3a1430";c.fillRect(0,y0+10,W,120);c.fillStyle="#fff";c.font="400 28px "+FF;c.fillText("Нийт "+ls.length+" гүйлгээ · "+pcs+" ширхэг",P,y0+82);c.font="700 44px "+FF;c.textAlign="right";c.fillText(money(grand),W-P,y0+86);c.textAlign="left"});
+  const H=Math.ceil(y);const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  c.fillStyle="#fffafb";c.fillRect(0,0,W,H);c.textBaseline="alphabetic";for(const [y0,fn] of ops)fn(c,y0);
+  const name="Lily-borluulalt-"+dkey(now)+".png";
+  cv.toBlob(blob=>{if(!blob){toast("Зураг үүсгэж чадсангүй");return}
+    const url=URL.createObjectURL(blob);pushNav();
+    const ov=document.createElement("div");ov.className="crop";
+    ov.innerHTML=`<div class="cbox" style="max-height:92vh"><h3 style="font-size:22px">Борлуулалтын жагсаалт</h3><p class="note" style="margin:4px 0 10px">Зургийг удаан дарж хадгалж болно.</p>
+    <div style="overflow:auto;border-radius:12px;border:1px solid var(--line);flex:1;min-height:0"><img src="${url}" alt="Борлуулалтын жагсаалт" style="width:100%;display:block"></div>
+    <div class="acts" style="margin-top:12px"><button type="button" class="btn ghost" data-k="x">Хаах</button>${navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:"image/png"})]})?'<button type="button" class="btn sec" data-k="sh">Илгээх</button>':""}<button type="button" class="btn" data-k="dl">Хадгалах</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener("click",async e=>{const k=e.target.dataset&&e.target.dataset.k;
+      if(k==="x"){ov.remove();URL.revokeObjectURL(url)}
+      else if(k==="dl"){const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Зураг хадгалагдлаа")}
+      else if(k==="sh"){try{await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:"Борлуулалтын жагсаалт"})}catch(_){}}
+    });
+  },"image/png");
 }
 
 /* ---- салбарт өгсөн бараа ---- */
@@ -828,7 +886,7 @@ const ckLabel=t=>(cartState.pay==="credit"?"Зээлээр олгох · ":"Тө
 async function checkout(ok){
   const t=cartTotals();if(!t.items.length)return;
   const short=t.items.find(i=>i.qty>num(i.p.stock));if(short){toast(`“${short.p.name}” үлдэгдэл хүрэлцэхгүй`);return}
-  const s={id:uid(),at:Date.now(),items:t.items.map(i=>({id:i.id,name:i.p.name,price:num(i.p.price),cost:num(i.p.cost),qty:i.qty})),sub:t.sub,disc:t.disc,total:t.total,pay:cartState.pay,note:cartState.note.trim()};
+  const s={id:uid(),at:Date.now(),items:t.items.map(i=>({id:i.id,name:i.p.name,price:num(i.p.price),cost:num(i.p.cost),qty:i.qty})),sub:t.sub,disc:t.disc,total:t.total,pay:cartState.pay,note:cartState.note.trim(),...(cartState.dlv?{dlv:true}:{})};
   const nm=String(cartState.cname||"").trim().replace(/\s+/g," "),em=String(cartState.cemail||"").trim();
   const idPh=String(cartState.cphone||"").trim(),idFb=String(cartState.cfb||"").trim(),hasId=nm||idPh||idFb;
   if(s.pay==="credit"&&!hasId){toast("Зээлээр авах хүний нэр, утас, Facebook-ийн аль нэгийг бичнэ үү");$("#cphone").focus();return}
@@ -869,7 +927,7 @@ async function checkout(ok){
   if(s.pay==="credit")Object.assign(s,{paid:adv,due,takeD,at:takeD===dkey(Date.now())?s.at:new Date(takeD+"T12:00").getTime(),prevBal:Math.max(0,debtOf(c.id).bal)});
   $("#checkout").disabled=true;
   try{await S.putSale(s);for(const i of t.items)await setStock(i.id,-i.qty);
-    cart=[];saveCart();cartState={disc:"",pay:"cash",note:"",cname:"",cphone:"",cfb:"",cemail:"",adv:"",due:"",takeD:null};$("#cartBox").innerHTML="";render();
+    cart=[];saveCart();cartState={disc:"",pay:"cash",note:"",cname:"",cphone:"",cfb:"",cemail:"",adv:"",due:"",takeD:null,dlv:false};$("#cartBox").innerHTML="";render();
     toast(s.pay==="credit"?`${s.custName}: өмнөх ${money(s.prevBal)} + энэ удаа ${money(s.total-s.paid)} = нийт ${money(s.prevBal+s.total-s.paid)}`:"Төлбөр төлөгдсөн: "+money(s.total))}
   catch(e){toast("Борлуулалт хадгалагдсангүй");const b=$("#checkout");if(b)b.disabled=false}
 }
@@ -896,6 +954,7 @@ document.addEventListener("click",e=>{
   else if(d.cgive)brGiveSheet();
   else if(d.csold)brSoldSheet(d.csold);
   else if(d.cback)brBackSheet(d.cback);
+  else if(d.repimg)reportImage();
   else if(d.p){period=d.p;document.querySelectorAll("#period button").forEach(x=>x.classList.toggle("on",x===b));renderReport()}
   else if(d.void&&(sales.find(x=>x.id===d.void)||{}).consignId){const s=sales.find(x=>x.id===d.void);ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, барааг “${s.branch}” салбарын зарагдаагүй бараанд буцаана.`,"Буцаах",async()=>{try{await S.delSale(s.id);const l=consign.find(x=>x.id===s.consignId);if(l){const q=(s.items||[]).reduce((a,i)=>a+num(i.qty),0);await S.put("consign",{...l,sold:Math.max(0,num(l.sold)-q),soldSum:Math.max(0,num(l.soldSum)-num(s.total)),hist:[...(l.hist||[]).filter(h=>h.sale!==s.id)]})}toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
   else if(d.void){const s=sales.find(x=>x.id===d.void);if(s)ask("Буцаалт хийх үү?",`${money(s.total)} гүйлгээг цуцалж, бараануудыг агуулахад буцааж нэмнэ.`,"Буцаах",async()=>{try{await S.delSale(s.id);for(const i of s.items||[])if(products.some(p=>p.id===i.id))await setStock(i.id,num(i.qty));toast("Буцаалт хийлээ")}catch(e){toast("Амжилтгүй")}})}
