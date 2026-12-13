@@ -97,6 +97,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .hero h2{font-size:23px;color:#fff;margin:0 0 2px}.hero p{margin:0;font-size:13px;color:#e7b9c7}
 .hero .hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;position:relative}
 .hero .hs div{background:#ffffff14;border:1px solid #ffffff1f;border-radius:14px;padding:8px 10px;font-size:11px;color:#e7b9c7;font-weight:600}
+.newhd{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:#fde8ef;color:var(--acc);font-weight:700;font-size:14px}
+.newb{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:8px;vertical-align:2px}
 .hero .hs2{grid-template-columns:1fr;margin-top:8px}
 .hs2 button{background:#ffffff14;border:1px solid #ffffff1f;border-radius:14px;padding:8px 10px;font:inherit;font-size:11px;color:#e7b9c7;font-weight:600;text-align:left;cursor:pointer;min-height:0}
 .hs2 button:first-child b{color:#ffb3c4}
@@ -308,6 +310,8 @@ const parseD=v=>{const m=String(v||"").trim().match(/^(\d{4})\/(\d{1,2})\/(\d{1,
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{const n=Number(v);return isFinite(n)?n:0};
+/* shop-list products added after the first 51, still missing a price or stock, for up to 30 days */
+const isNewP=p=>String(p.id).startsWith("fb")&&num(p.created)>1796707400051&&Date.now()-num(p.created)<30*864e5&&(num(p.price)<=0||num(p.stock)<=0);
 const badPrice=p=>num(p.price)>0&&num(p.cost)>0&&num(p.cost)>=num(p.price);
 const money=n=>Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")+"₮";
 const pad=n=>String(n).padStart(2,"0");
@@ -602,7 +606,7 @@ function renderShop(){renderHero();
   $("#uses").style.display=ul.length?"":"none";
   $("#uses").innerHTML=ul.length?`<span class="lb">Зориулалт:</span><button class="chip ${use==="all"?"on":""}" data-u="all">Бүгд</button>`+ul.map(u=>`<button class="chip ${use===u[0]?"on":""}" data-u="${u[0]}">${esc(u[1])}</button>`).join(""):"";
   const q=$("#q").value.trim().toLowerCase();
-  const list=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub)&&(use==="all"||usesOf(p).includes(use))&&(!q||[p.name,p.brand,p.code,p.sub,p.desc,...usesOf(p).map(useName)].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn"));
+  const list=products.filter(p=>(cat==="all"||p.cat===cat)&&(sub==="all"||p.sub===sub)&&(use==="all"||usesOf(p).includes(use))&&(!q||[p.name,p.brand,p.code,p.sub,p.desc,...usesOf(p).map(useName)].join(" ").toLowerCase().includes(q))).sort((a,b)=>(isNewP(b)-isNewP(a))||String(a.name).localeCompare(String(b.name),"mn"));
   $("#shd").innerHTML=ready&&products.length?`<h3>${use!=="all"?esc(useName(use)):cat!=="all"?esc(catName(cat))+(sub!=="all"?" · "+esc(sub):""):"Бүх бараа"}</h3><span>${list.length} бараа</span>`:"";
   if(!ready){$("#shelf").innerHTML=`<p class="empty" style="grid-column:1/-1">Бараа ачаалж байна…</p>`;return}
   if(!products.length){$("#shelf").innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Бараа бүртгэгдээгүй байна</h3><p>Эхлээд агуулахад бараагаа нэмээрэй.</p><button class="btn" data-new>+ Шинэ бараа нэмэх</button></div>`;return}
@@ -903,10 +907,11 @@ function renderStock(){
   const v=products.reduce((a,p)=>a+num(p.cost)*Math.max(0,num(p.stock)),0),r=products.reduce((a,p)=>a+num(p.price)*Math.max(0,num(p.stock)),0);
   $("#stockSum").innerHTML=`<div>Нэр төрөл<b>${products.length}</b></div><div>Өртгөөр<b>${money(v)}</b></div><div>Зарах үнээр<b>${money(r)}</b></div>`;
   const q=$("#q2").value.trim().toLowerCase();
-  const list=products.filter(p=>!q||[p.name,p.brand,p.code,p.sub,catName(p.cat)].join(" ").toLowerCase().includes(q)).sort((a,b)=>num(a.stock)-num(b.stock));
+  const list=products.filter(p=>!q||[p.name,p.brand,p.code,p.sub,catName(p.cat)].join(" ").toLowerCase().includes(q)).sort((a,b)=>(isNewP(b)-isNewP(a))||(isNewP(a)?num(b.created)-num(a.created):0)||num(a.stock)-num(b.stock));
   /* keep rows in place while the count is being changed; the order refreshes when the warehouse is reopened or searched */
   if(!invOrder)invOrder=list.map(p=>p.id);else{const ix=new Map(invOrder.map((id,i)=>[id,i]));list.forEach(p=>{if(!ix.has(p.id)){ix.set(p.id,invOrder.length);invOrder.push(p.id)}});list.sort((a,b)=>ix.get(a.id)-ix.get(b.id))}
-  $("#inv").innerHTML=!ready?"":list.length?list.map(p=>`<div class="inv"><div class="thumb">${pic(p)}</div><div><button class="nm" data-edit="${esc(p.id)}">${esc(p.name)}</button><div class="sub">${esc([p.brand,catName(p.cat)+(p.sub?" / "+p.sub:"")].filter(Boolean).join(" · "))} · <span class="nowrap">${num(p.price)?money(p.price):"үнэ оруулаагүй"}</span>${brAt(p.id)?` · <b style="color:var(--acc)" class="nowrap">салбарт ${brAt(p.id)} ш</b>`:""}</div>${(x=>`<div class="sub" style="color:${x.s==="past"?"var(--acc)":x.s==="soon"||x.s==="none"?"var(--warn)":"inherit"};font-weight:${x.s==="ok"?400:700}">${x.s==="none"?"Хугацаа бүртгээгүй":"Дуусах: "+esc(fmtD(p.exp))+(x.s==="ok"?"":" · "+expTxt(x))}</div>`)(expInfo(p))}
+  const nN=list.filter(isNewP).length;
+  $("#inv").innerHTML=!ready?"":list.length?(nN?`<p class="newhd">🆕 Шинэ нэмэгдсэн ${nN} бараа · үнэ, үлдэгдлээ оруулна уу</p>`:"")+list.map(p=>`<div class="inv"><div class="thumb">${pic(p)}</div><div><button class="nm" data-edit="${esc(p.id)}">${isNewP(p)?`<span class="newb">ШИНЭ</span> `:""}${esc(p.name)}</button><div class="sub">${esc([p.brand,catName(p.cat)+(p.sub?" / "+p.sub:"")].filter(Boolean).join(" · "))} · <span class="nowrap">${num(p.price)?money(p.price):"үнэ оруулаагүй"}</span>${brAt(p.id)?` · <b style="color:var(--acc)" class="nowrap">салбарт ${brAt(p.id)} ш</b>`:""}</div>${(x=>`<div class="sub" style="color:${x.s==="past"?"var(--acc)":x.s==="soon"||x.s==="none"?"var(--warn)":"inherit"};font-weight:${x.s==="ok"?400:700}">${x.s==="none"?"Хугацаа бүртгээгүй":"Дуусах: "+esc(fmtD(p.exp))+(x.s==="ok"?"":" · "+expTxt(x))}</div>`)(expInfo(p))}
     ${badPrice(p)?`<button class="link" data-edit="${esc(p.id)}" style="padding:0;min-height:0;text-align:left;color:var(--acc);font-weight:700;font-size:13px">⚠ Өртөг ${money(p.cost)} нь зарах үнээс их байна · засах</button>`:""}</div>
     <div class="qty"><button data-sm="${esc(p.id)}" aria-label="Үлдэгдэл хасах">−</button><b style="color:${num(p.stock)<=3?"var(--warn)":"inherit"}">${num(p.stock)}</b><button data-sp="${esc(p.id)}" aria-label="Үлдэгдэл нэмэх">+</button></div><div style="grid-column:1/-1">${num(p.stock)<=0?outActs(p.id):`<button class="btn sec" data-restock="${esc(p.id)}" style="min-height:38px;font-size:13px;padding:0 14px">+ Үлдэгдэл нэмэх</button>`}</div></div>`).join(""):`<div class="empty"><h3>Бараа алга</h3><p>Доорх “+ Шинэ бараа” товчоор нэмнэ.</p></div>`;
 }
