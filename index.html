@@ -497,6 +497,7 @@ function custSheet(id,keep){
   <h3 class="sec">Түүх</h3>${hist.length?hist.map(h=>h.k==="s"?`<div class="hist"><span>${esc(fmtD(dkey(h.s.at)))} · ${h.s.pay==="credit"?"Зээлээр авсан":"Бэлнээр авсан"}</span><b>${money(h.s.total)}</b>
     <span class="m" style="grid-column:1/-1">${(h.s.items||[]).map(i=>esc(i.name)+" ×"+num(i.qty)).join(", ")}${num(h.s.paid)?" · урьдчилгаа "+money(h.s.paid):""}${h.s.due?" · төлөх: "+esc(fmtD(h.s.due)):""}</span><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-editsale="${esc(h.s.id)}">✏️ Үнэ засах</button><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-void="${esc(h.s.id)}">↩ Бараа буцаах</button>${(r=>r?`<span class="m" style="grid-column:1/-1">Өмнөх үлдэгдэл ${money(r.before)} + энэ удаа ${money(r.amt)} = <b style="color:var(--ink)">нийт ${money(r.after)}</b></span>`:"")(h.s.pay==="credit"&&d.runs[h.s.id])}</div>`
     :`<div class="hist pay"><span>${esc(fmtD(dkey(h.p.at)))} · Төлбөр${h.p.note?" · "+esc(h.p.note):""}</span><b>−${money(h.p.amount)}</b><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-delpay="${esc(h.p.id)}">Төлбөр устгах</button><button type="button" class="link" style="grid-column:1/-1;justify-self:start;min-height:32px;padding:0" data-movepay="${esc(h.p.id)}">↪ Андуурсан бол өөр хүн рүү шилжүүлэх</button></div>`).join(""):`<p class="note">Одоогоор гүйлгээ алга.</p>`}
+  <button type="button" class="btn wide" data-sellto="${esc(id)}" style="margin-top:10px">🛒 Энэ хүнд дахин бараа өгөх (зээлээр)</button>
   <div class="acts"><button class="btn ghost" data-close>Хаах</button><button class="btn sec" data-editcust="${esc(id)}">Засах</button></div>
   ${d.cs.length||d.ps.length||cashS.length?"":`<button class="btn ghost wide" id="delCust" style="margin-top:10px;color:var(--acc)">Харилцагч устгах</button>`}</div>`);
   const pay=async v=>{v=Math.round(num(v));if(v<=0){toast("Дүнгээ оруулна уу");return}
@@ -511,13 +512,14 @@ function renderCred(){
   const sig=cartState.pay+"|"+customers.map(c=>c.id+c.name+c.phone+c.fb).join(",");
   const cr=cartState.pay==="credit";
   if(sig!==credSig){credSig=sig;
-    box.innerHTML=`<h3 style="font-size:18px;margin:16px 0 0">Худалдан авагч</h3><label class="f" for="cphone">Утас (заавал биш)</label><input id="cphone" type="tel" inputmode="tel" autocomplete="off" placeholder="99112233" value="${esc(cartState.cphone)}"><div id="phSug"></div>
+    box.innerHTML=`<h3 style="font-size:18px;margin:16px 0 0">Худалдан авагч</h3>${cr?(l=>l.length?`<div style="margin-top:10px"><span class="note" style="display:block;margin-bottom:6px">Өмнө зээлтэй харилцагчаас сонгох:</span><div style="display:flex;flex-wrap:wrap;gap:6px">${l.map(r=>`<button type="button" class="chip" data-pickc="${esc(r.c.id)}">${esc(dn(r.c))} · ${money(r.b)}</button>`).join("")}</div></div>`:"")(customers.map(c=>({c,b:debtOf(c.id).bal})).filter(r=>r.b>0).sort((a,b)=>b.b-a.b).slice(0,12)):""}<label class="f" for="cphone">Утас (заавал биш)</label><input id="cphone" type="tel" inputmode="tel" autocomplete="off" placeholder="99112233" value="${esc(cartState.cphone)}"><div id="phSug"></div>
     <label class="f" for="cname">Нэр (заавал биш)</label><input id="cname" list="custDL" autocomplete="off" placeholder="Нэрийг бичнэ үү" value="${esc(cartState.cname)}">
     <datalist id="custDL">${[...customers].sort((a,b)=>String(a.name).localeCompare(String(b.name),"mn")).filter(c=>c.name).map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join("")}</datalist>
     <label class="f" for="cfb">Facebook хаяг (заавал биш)</label><input id="cfb" autocomplete="off" placeholder="Facebook нэр эсвэл холбоос" value="${esc(cartState.cfb)}"><div id="fbSug"></div>
     <label class="f" for="cemail">Имэйл (заавал биш)</label><input id="cemail" type="email" inputmode="email" autocomplete="off" placeholder="name@gmail.com" value="${esc(cartState.cemail)}">
     ${cr?`<label class="f" for="takeD">Зээл авсан огноо *</label><input id="takeD" class="dt" inputmode="numeric" autocomplete="off" placeholder="2026/12/30" maxlength="10" value="${esc(cartState.takeD==null?fmtD(dkey(Date.now())):cartState.takeD)}">
     <div class="two"><div><label class="f" for="adv">Урьдчилгаа (₮)</label><input id="adv" inputmode="numeric" placeholder="0" value="${esc(cartState.adv)}"></div><div><label class="f" for="due">Төлөх хугацаа</label><input id="due" class="dt" inputmode="numeric" placeholder="2026/12/30" maxlength="10" value="${esc(cartState.due)}"></div></div>`:""}
+    
     <div class="note" id="custInfo"></div>`}
   const t=cartTotals(),c=matchCust(),adv=Math.min(t.total,num(cartState.adv)),nm=String(cartState.cname||"").trim();
   const prev=c?Math.max(0,debtOf(c.id).bal):0,now=t.total-adv;
@@ -1079,6 +1081,9 @@ document.addEventListener("click",e=>{
   else if(d.csold)brSoldSheet(d.csold);
   else if(d.cback)brBackSheet(d.cback);
   else if(d.repimg)reportImage();
+  else if(d.sellto||d.pickc){const c=customers.find(x=>x.id===(d.sellto||d.pickc));if(c){cartState.pay="credit";cartState.cname=c.name||"";cartState.cphone=c.phone||"";cartState.cfb=c.fb||"";cartState.cemail=c.email||"";credSig="";
+    if(d.sellto){openCust=null;closeSheet();const n=cart.reduce((a,i)=>a+num(i.qty),0);if(n){go("cart");toast(dn(c)+" · зээлээр, өмнөх үлдэгдэл дээр нэмэгдэнэ")}else{go("shop");toast(dn(c)+"-д өгөх бараагаа сонгоод Сагс руу орно уу")}}
+    else{fillCust(c,true);renderCart()}}}
   else if(d.goexp){go("report");setTimeout(()=>{const a=$("#alerts");if(a)a.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   else if(d.custimg)custImage(d.custimg);
   else if(d.saleimg)saleImage(d.saleimg);
